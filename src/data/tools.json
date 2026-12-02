@@ -1,0 +1,227 @@
+[
+ {
+  "id": "contador-palavras",
+  "slug": "contador-de-palavras",
+  "category": "Produtividade",
+  "name": "Contador de palavras e caracteres",
+  "description": "Conte palavras, caracteres, frases e tempo de leitura em tempo real.",
+  "icon": "🔤",
+  "popular": true,
+  "about": "Útil para redações, posts e legendas com limite de caracteres. A contagem é feita no seu navegador, sem enviar texto a servidores.",
+  "steps": [
+   "Digite ou cole o texto.",
+   "Veja os números atualizarem enquanto você escreve.",
+   "Ajuste o texto até atingir o limite desejado."
+  ]
+ },
+ {
+  "id": "gerador-senhas",
+  "slug": "gerador-de-senhas",
+  "category": "Produtividade",
+  "name": "Gerador de senhas fortes",
+  "description": "Crie senhas seguras e aleatórias com o gerador criptográfico do navegador.",
+  "icon": "🔐",
+  "popular": true,
+  "about": "Usa crypto.getRandomValues, o gerador seguro do navegador. As senhas não saem do seu dispositivo.",
+  "steps": [
+   "Escolha o tamanho (8 a 64).",
+   "Marque os tipos de caracteres.",
+   "Clique em Gerar senha e depois em Copiar."
+  ]
+ },
+ {
+  "id": "cronometro",
+  "slug": "cronometro-online",
+  "category": "Produtividade",
+  "name": "Cronômetro online",
+  "description": "Cronômetro preciso com voltas, direto no navegador.",
+  "icon": "⏱️",
+  "popular": false,
+  "about": "Inicie, pause e registre voltas. Funciona offline depois de carregar.",
+  "steps": [
+   "Clique em Iniciar.",
+   "Use Volta para marcar parciais.",
+   "Pause ou zere quando terminar."
+  ]
+ },
+ {
+  "id": "lista-tarefas",
+  "slug": "lista-de-tarefas",
+  "category": "Produtividade",
+  "name": "Lista de tarefas",
+  "description": "Organize suas tarefas; elas ficam salvas neste navegador.",
+  "icon": "✅",
+  "popular": false,
+  "about": "As tarefas são salvas apenas no seu navegador, não em servidores.",
+  "steps": [
+   "Digite a tarefa e clique em Adicionar.",
+   "Marque como concluída ao terminar.",
+   "Remova com o botão ×."
+  ]
+ },
+ {
+  "id": "calculadora",
+  "slug": "calculadora",
+  "category": "Produtividade",
+  "name": "Calculadora simples",
+  "description": "Calculadora com as quatro operações e parênteses.",
+  "icon": "🧮",
+  "popular": false,
+  "about": "Digite expressões como (12+8)*3/4. Também aceita o teclado.",
+  "steps": [
+   "Digite a expressão ou use as teclas.",
+   "Clique em Calcular ou pressione Enter.",
+   "Copie o resultado."
+  ]
+ },
+ {
+  "id": "maiusculas-minusculas",
+  "slug": "conversor-de-maiusculas-e-minusculas",
+  "category": "Texto",
+  "name": "Conversor de maiúsculas e minúsculas",
+  "description": "Transforme texto em maiúsculas, minúsculas, título ou frase.",
+  "icon": "🔠",
+  "popular": false,
+  "about": "Converta rapidamente o formato de qualquer texto.",
+  "steps": [
+   "Cole o texto.",
+   "Escolha o formato desejado.",
+   "Copie o resultado."
+  ]
+ },
+ {
+  "id": "remover-espacos",
+  "slug": "removedor-de-espacos-duplicados",
+  "category": "Texto",
+  "name": "Removedor de espaços duplicados",
+  "description": "Limpe espaços extras e linhas em branco repetidas.",
+  "icon": "🧹",
+  "popular": false,
+  "about": "Remove espaços repetidos, espaços nas pontas e linhas em branco em excesso.",
+  "steps": [
+   "Cole o texto.",
+   "Escolha limpar espaços ou remover quebras de linha.",
+   "Copie o texto limpo."
+  ]
+ },
+ {
+  "id": "contador-linhas",
+  "slug": "contador-de-linhas",
+  "category": "Texto",
+  "name": "Contador de linhas",
+  "description": "Conte linhas totais, preenchidas e vazias.",
+  "icon": "📏",
+  "popular": false,
+  "about": "Ideal para listas, códigos e arquivos de texto.",
+  "steps": [
+   "Cole o texto.",
+   "Veja linhas totais, preenchidas e vazias.",
+   "Edite e acompanhe a contagem."
+  ]
+ },
+ {
+  "id": "gerador-textos",
+  "slug": "gerador-de-textos",
+  "category": "Texto",
+  "name": "Gerador de textos (Lorem Ipsum)",
+  "description": "Gere texto de preenchimento para layouts e testes.",
+  "icon": "📝",
+  "popular": false,
+  "about": "Gera Lorem Ipsum de forma local. Não é uma ferramenta de IA: o texto é apenas de preenchimento.",
+  "steps": [
+   "Informe o número de parágrafos.",
+   "Clique em Gerar.",
+   "Copie o texto."
+  ]
+ },
+ {
+  "id": "resumidor-textos",
+  "slug": "resumidor-de-textos",
+  "category": "Texto",
+  "name": "Resumidor de textos",
+  "description": "Extraia as frases mais relevantes de um texto longo.",
+  "icon": "📄",
+  "popular": false,
+  "about": "Resumo extrativo por frequência de palavras, feito localmente. Não usa inteligência artificial: seleciona as frases mais relevantes do próprio texto.",
+  "steps": [
+   "Cole um texto com várias frases.",
+   "Escolha quantas frases manter.",
+   "Clique em Resumir e copie."
+  ]
+ },
+ {
+  "id": "conversor-unidades",
+  "slug": "conversor-de-unidades",
+  "category": "Utilidades",
+  "name": "Conversor de unidades",
+  "description": "Converta comprimento, massa, temperatura e volume.",
+  "icon": "📐",
+  "popular": false,
+  "about": "Escolha a categoria, a unidade de origem e a de destino.",
+  "steps": [
+   "Escolha a categoria.",
+   "Informe o valor e as unidades.",
+   "Veja o resultado e copie."
+  ]
+ },
+ {
+  "id": "conversor-moedas",
+  "slug": "conversor-de-moedas",
+  "category": "Utilidades",
+  "name": "Conversor de moedas",
+  "description": "Converta valores entre BRL, USD, EUR e GBP com cotação atualizada.",
+  "icon": "💱",
+  "popular": false,
+  "about": "A cotação é buscada automaticamente em uma API gratuita (open.er-api.com). Se estiver indisponível, você pode informar a cotação manualmente.",
+  "steps": [
+   "Aguarde a cotação carregar (ou informe manualmente).",
+   "Digite o valor e escolha as moedas.",
+   "Clique em Converter."
+  ]
+ },
+ {
+  "id": "calculadora-porcentagem",
+  "slug": "calculadora-de-porcentagem",
+  "category": "Utilidades",
+  "name": "Calculadora de porcentagem",
+  "description": "Calcule porcentagens, variações e valores percentuais.",
+  "icon": "％",
+  "popular": false,
+  "about": "Três cálculos comuns: X% de Y, quanto X representa de Y e variação percentual.",
+  "steps": [
+   "Escolha o tipo de cálculo.",
+   "Preencha os dois valores.",
+   "Clique em Calcular."
+  ]
+ },
+ {
+  "id": "calculadora-juros",
+  "slug": "calculadora-de-juros",
+  "category": "Utilidades",
+  "name": "Calculadora de juros",
+  "description": "Simule juros simples e compostos com aportes mensais.",
+  "icon": "📈",
+  "popular": true,
+  "about": "Informe capital, taxa mensal e meses. Simulação educativa, não é recomendação financeira.",
+  "steps": [
+   "Informe capital, taxa mensal e meses.",
+   "Opcional: aporte mensal.",
+   "Escolha simples ou composto e calcule."
+  ]
+ },
+ {
+  "id": "gerador-qrcode",
+  "slug": "gerador-de-qr-code",
+  "category": "Utilidades",
+  "name": "Gerador de QR Code",
+  "description": "Crie QR Codes para links e textos e baixe em PNG.",
+  "icon": "▦",
+  "popular": true,
+  "about": "O QR Code é gerado no seu navegador. Use o botão Baixar PNG para salvar a imagem.",
+  "steps": [
+   "Digite o link ou texto.",
+   "Clique em Gerar QR Code.",
+   "Clique em Baixar PNG."
+  ]
+ }
+]
