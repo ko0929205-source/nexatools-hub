@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Layout } from './components'
-import { toolById, tools } from './data/tools'
+import { toolById } from './data/tools'
 import { Home, NotFound, Plans, StaticPage, ToolPage } from './pages/pages'
 
 /** Redireciona links antigos (#id) da versão em HTML único para as URLs novas. */
@@ -23,7 +23,7 @@ export default function App() {
       <LegacyHash />
       <Routes>
         <Route path="/" element={<Home />} />
-        {tools.map((t) => <Route key={t.id} path={t.slug} element={<ToolPage />} />)}
+        <Route path=":slug" element={<ToolPage />} />
         <Route path="planos" element={<Plans />} />
         <Route path="sobre" element={<StaticPage id="sobre" />} />
         <Route path="contato" element={<StaticPage id="contato" />} />
