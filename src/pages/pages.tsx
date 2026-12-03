@@ -5,6 +5,7 @@ import { categories, toolBySlug, tools } from '../data/tools'
 import { registry } from '../tools'
 import { useSEO } from '../useSEO'
 import { ToastProvider, inp } from '../ui'
+import { PrivacyPolicy } from '../privacy'
 
 export function Home() {
   const [q, setQ] = useState('')
@@ -88,12 +89,13 @@ export function NotFound() {
 const STATIC: Record<string, { title: string; body: string[] }> = {
   sobre: { title: 'Sobre a Nexa Digital', body: ['A Nexa Digital é a empresa responsável pelo NexaTools Hub, uma plataforma que reúne ferramentas digitais gratuitas para resolver tarefas do dia a dia de forma rápida e simples.', 'Nosso objetivo é crescer com novas ferramentas, mantendo o foco em velocidade, privacidade e facilidade de uso.'] },
   contato:    { title: 'Contato', body: ['Fale com a equipe da Nexa Digital pelo e-mail oficial: nexadigital.hub2026@gmail.com.', 'Dúvidas, sugestões de novas ferramentas e parcerias são bem-vindas. Use o botão abaixo para enviar sua mensagem.'] },
-  privacidade: { title: 'Política de Privacidade', body: ['As ferramentas processam seus dados no próprio navegador. Textos e valores digitados não são enviados aos nossos servidores.', 'O conversor de moedas consulta uma API pública de cotações; apenas essa consulta (sem seus dados) sai do navegador.', 'A lista de tarefas usa o armazenamento local do navegador. Se anúncios forem ativados no futuro, esta política será atualizada com informações sobre cookies de terceiros.', 'Modelo inicial: revise com um profissional jurídico e a LGPD antes do lançamento.'] },
+    privacidade: { title: 'Política de Privacidade', body: ['Saiba como o NexaTools Hub, da Nexa Digital, trata dados pessoais, o armazenamento no navegador, os serviços externos e os seus direitos pela LGPD.'] },
   termos: { title: 'Termos de Uso', body: ['As ferramentas são oferecidas gratuitamente, no estado em que se encontram, sem garantia de resultados. Simulações financeiras são educativas e não constituem recomendação.', 'Modelo inicial: revise com um profissional jurídico antes do lançamento.'] },
 }
 export function StaticPage({ id }: { id: keyof typeof STATIC }) {
   const p = STATIC[id]
   useSEO({ title: `${p.title} | NexaTools Hub`, description: p.body[0].slice(0, 155), path: '/' + id })
+    if (id === 'privacidade') return <PrivacyPolicy />
   return <div><h1 className="mb-3 text-3xl font-bold">{p.title}</h1>{p.body.map((b) => <p key={b} className="mb-3">{b}</p>)} {id === 'contato' && <a href="mailto:nexadigital.hub2026@gmail.com" className="mt-2 inline-block rounded-xl bg-ac px-5 py-2.5 font-semibold text-white">Enviar e-mail</a>}</div>
 }
 
