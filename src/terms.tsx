@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 // PENDENCIA: preencher antes de publicar (nao publicar com colchetes).
-const LAST_UPDATE = '[DATA PENDENTE]'
+const LAST_UPDATE = '4 de dezembro de 2026'
 
 type Block = string | string[] | { contact: true }
 interface Section { title: string; blocks: Block[] }
