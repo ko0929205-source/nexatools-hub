@@ -5,7 +5,7 @@ import { evaluate, pctOf, pctRepresents, pctChange, interest } from './math.ts'
 import { convertUnit } from './units.ts'
 import { generatePassword, SETS } from './password.ts'
 import { parseRates, convertCurrency } from './currency.ts'
-import { fmt } from './format.ts'
+import { fmt, parseNum, parseInteger } from './format.ts'
 
 test('contagem de texto', () => {
   const c = countText('olá mundo bonito. tudo bem?')
@@ -57,4 +57,47 @@ test('moedas', () => {
   assert.ok(Math.abs(r.brlPer.USD - 5) < 1e-9)
   assert.equal(parseRates({ result: 'error' }), null); assert.equal(parseRates({ result: 'success', rates: { USD: 0.2 } }), null)
   assert.equal(convertCurrency(100, 1, 5), 20)
+})
+test('parseNum: formatos válidos (padrão brasileiro)', () => {
+  const ok: [string, number][] = [
+    ['1000', 1000], ['1.000', 1000], ['1.000,50', 1000.5], ['1.234.567,89', 1234567.89],
+    ['10,50', 10.5], ['10.50', 10.5], ['0,5', 0.5], [',5', 0.5], ['.5', 0.5],
+    ['0.001', 0.001], ['5.4321', 5.4321], ['-3,2', -3.2], ['+7', 7], ['  42  ', 42], ['100.000', 100000],
+  ]
+  for (const [txt, val] of ok) assert.equal(parseNum(txt), val, txt)
+})
+test('parseNum: entradas inválidas viram NaN', () => {
+  const bad = ['', ' ', 'abc', '12abc', '1e3', '1,5,3', '1.000.5', '1,000.50', '1 000', '5.', '5,', '--1', '1.2.3', '0x10', 'R$ 10', '10%']
+  for (const t of bad) assert.ok(Number.isNaN(parseNum(t)), t)
+})
+test('parseNum: o bug antigo não volta', () => {
+  assert.notEqual(parseNum('1.000,50'), 1)
+  assert.notEqual(parseNum('1.000'), 1)
+})
+test('parseNum: milhar desligado (taxas e cotações)', () => {
+  assert.equal(parseNum('1.000', { milhar: false }), 1)
+  assert.equal(parseNum('5.250', { milhar: false }), 5.25)
+  assert.equal(parseNum('5,25', { milhar: false }), 5.25)
+  assert.ok(Number.isNaN(parseNum('1.000,50', { milhar: false })))
+})
+test('parseInteger', () => {
+  assert.equal(parseInteger('12'), 12)
+  assert.equal(parseInteger('1.000'), 1000)
+  for (const t of ['12,5', '12abc', '', '0,5']) {
+    assert.ok(Number.isNaN(parseInteger(t)), t)
+  }
+})
+
+test('parseNum: números extremamente grandes nunca viram Infinity', () => {
+  const nove = (k: number) => '9'.repeat(k)
+  assert.ok(Number.isNaN(parseNum(nove(400))))
+  assert.ok(Number.isNaN(parseNum('-' + nove(400))))
+  assert.ok(Number.isNaN(parseNum(nove(400) + ',5')))
+  assert.ok(Number.isNaN(parseNum(nove(400) + '.5', { milhar: false })))
+  assert.ok(Number.isNaN(parseNum('999' + '.999'.repeat(120))))
+  assert.ok(Number.isNaN(parseNum('2' + '0'.repeat(308))))
+  assert.ok(Number.isNaN(parseInteger(nove(400))))
+  assert.equal(parseNum('17976931348623157' + '0'.repeat(292)), Number.MAX_VALUE)
+  assert.equal(parseNum(nove(300)), Number(nove(300)))
+  assert.ok(Number.isFinite(parseNum('-' + nove(300))))
 })
