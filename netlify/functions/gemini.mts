@@ -7,7 +7,7 @@ const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL
 const MAX_PROMPT_CHARS = 500
 const MAX_BODY_CHARS = 4096
 const MAX_OUTPUT_TOKENS = 400
-const TIMEOUT_MS = 9000
+const TIMEOUT_MS = 25000
 const WINDOW_MS = 60_000
 const MAX_REQUESTS_PER_WINDOW = 5
 
