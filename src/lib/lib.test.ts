@@ -100,7 +100,7 @@ test('parseNum: números extremamente grandes nunca viram Infinity', () => {
   assert.equal(parseNum('17976931348623157' + '0'.repeat(292)), Number.MAX_VALUE)
   assert.equal(parseNum(nove(300)), Number(nove(300)))
   assert.ok(Number.isFinite(parseNum('-' + nove(300))))
-}
+})
 
 test('parseOptional: campo opcional (aporte)', () => {
   assert.equal(parseOptional(''), 0)
