@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { Btn, CopyButton, Out, Row, inp, useToast } from '../ui'
 import { UNITS, convertUnit } from '../lib/units'
-import { brl, fmt, parseNum } from '../lib/format'
+import { allFinite, brl, fmt, parseInteger, parseNum, parseOptional } from '../lib/format'
 import { convertCurrency, fetchRates, type Cur } from '../lib/currency'
 import { interest, pctChange, pctOf, pctRepresents } from '../lib/math'
 
@@ -119,9 +119,12 @@ export function InterestCalc() {
   const [kind, setKind] = useState<'compound' | 'simple'>('compound')
   const [out, setOut] = useState('')
   const go = () => {
-    const C = parseNum(c), i = parseNum(t), n = parseInt(m), A = parseNum(ap) || 0
-    if (isNaN(C) || isNaN(i) || !(n > 0)) return toast('Preencha capital, taxa e meses', true)
-    const r = interest(C, i, n, A, kind)
+    const C = parseNum(c), i = parseNum(t), n = parseInteger(m), A = parseOptional(ap)
+if (isNaN(C) || isNaN(i)) return toast('Preencha capital e taxa', true)
+if (!(n > 0)) return toast('Meses: informe um número inteiro maior que zero', true)
+if (isNaN(A)) return toast('Aporte inválido: deixe em branco ou digite um número', true)
+const r = interest(C, i, n, A, kind)
+if (!allFinite(r.invested, r.interest, r.total)) return toast('Valores grandes demais para calcular', true)
     setOut(`Total investido: ${brl(r.invested)}\nJuros: ${brl(r.interest)}\nMontante final: ${brl(r.total)}`); toast('Simulação pronta!')
   }
   const f = (label: string, val: string, set: (s: string) => void) => (
