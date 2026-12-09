@@ -50,11 +50,13 @@ export function CurrencyConverter() {
       .catch((e) => { if (!ctl.signal.aborted) setStatus('Cotação online indisponível: informe as cotações manualmente.') ; void e })
     return () => ctl.abort()
   }, [])
-  const R = (m: string) => (m === 'BRL' ? 1 : parseNum(rates[m as Cur]))
+  const R = (m: string) => (m === 'BRL' ? 1 : parseNum(rates[m as Cur], { milhar: false }))
   const go = () => {
     const x = parseNum(v), ra = R(a), rb = R(b)
     if (isNaN(x) || !(ra > 0) || !(rb > 0)) return toast('Informe o valor e as cotações', true)
-    setOut(`${fmt(convertCurrency(x, ra, rb))} ${b}`); toast('Convertido!')
+    const r = convertCurrency(x, ra, rb)
+if (!allFinite(r)) return toast('Valor grande demais para converter', true)
+setOut(`${fmt(r)} ${b}`); toast('Convertido!')
   }
   return (
     <div className="grid gap-3">
