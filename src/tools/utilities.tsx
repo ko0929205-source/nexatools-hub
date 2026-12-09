@@ -14,7 +14,8 @@ export function UnitConverter() {
   const [v, setV] = useState('1')
   const pick = (c: string) => { const k = Object.keys(UNITS[c]); setCat(c); setFrom(k[0]); setTo(k[1]) }
   const x = parseNum(v)
-  const out = isNaN(x) ? '—' : `${fmt(convertUnit(cat, from, to, x))} ${to}`
+const conv = isNaN(x) ? NaN : convertUnit(cat, from, to, x)
+const out = Number.isFinite(conv) ? `${fmt(conv)} ${to}` : '—'
   const sel = (val: string, set: (s: string) => void, label: string, list: string[]) => (
     <select aria-label={label} className={inp} value={val} onChange={(e) => set(e.target.value)}>{list.map((k) => <option key={k}>{k}</option>)}</select>
   )
