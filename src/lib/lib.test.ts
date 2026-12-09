@@ -156,4 +156,3 @@ test('resultados não finitos são detectados antes de exibir', () => {
   assert.equal(fmt(pctRepresents(5, 0)), '—')
   assert.equal(fmt(pctChange(0, 5)), '—')
 })
-
