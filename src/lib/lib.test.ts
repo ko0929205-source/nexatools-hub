@@ -5,7 +5,7 @@ import { evaluate, pctOf, pctRepresents, pctChange, interest } from './math.ts'
 import { convertUnit } from './units.ts'
 import { generatePassword, SETS } from './password.ts'
 import { parseRates, convertCurrency } from './currency.ts'
-import { fmt, parseNum, parseInteger } from './format.ts'
+import { fmt, parseNum, parseInteger, parseOptional, allFinite } from './format.ts'
 
 test('contagem de texto', () => {
   const c = countText('olá mundo bonito. tudo bem?')
