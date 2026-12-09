@@ -100,4 +100,60 @@ test('parseNum: números extremamente grandes nunca viram Infinity', () => {
   assert.equal(parseNum('17976931348623157' + '0'.repeat(292)), Number.MAX_VALUE)
   assert.equal(parseNum(nove(300)), Number(nove(300)))
   assert.ok(Number.isFinite(parseNum('-' + nove(300))))
+}
+
+test('parseOptional: campo opcional (aporte)', () => {
+  assert.equal(parseOptional(''), 0)
+  assert.equal(parseOptional('   '), 0)
+  assert.equal(parseOptional('0'), 0)
+  assert.equal(parseOptional('100'), 100)
+  assert.equal(parseOptional('1.000,50'), 1000.5)
+  for (const t of ['abc', '12abc', 'NaN', 'Infinity', '-Infinity', '1,000.50']) {
+    assert.ok(Number.isNaN(parseOptional(t)), t)
+  }
 })
+
+test('allFinite', () => {
+  assert.equal(allFinite(1, 0, -5.5), true)
+  assert.equal(allFinite(1, NaN), false)
+  assert.equal(allFinite(Infinity), false)
+  assert.equal(allFinite(-Infinity, 1), false)
+})
+
+test('cotação digitada: o ponto nunca é milhar', () => {
+  const R = (s: string) => parseNum(s, { milhar: false })
+  assert.equal(R('5.250'), 5.25)
+  assert.equal(R('5,25'), 5.25)
+  assert.equal(R('5.2431'), 5.2431)
+  assert.equal(R((5.25).toFixed(4)), 5.25)
+  for (const t of ['1.234,56', 'abc', '', 'Infinity']) {
+    assert.ok(Number.isNaN(R(t)), t)
+  }
+})
+
+test('meses: só inteiro positivo', () => {
+  assert.equal(parseInteger('12'), 12)
+  assert.equal(parseInteger('1.000'), 1000)
+  assert.equal(parseInteger(' 24 '), 24)
+  for (const t of ['12,5', '12abc', '1e3', '', 'Infinity']) {
+    assert.ok(Number.isNaN(parseInteger(t)), t)
+  }
+  for (const t of ['0', '-3', 'abc']) {
+    assert.ok(!(parseInteger(t) > 0), t)
+  }
+})
+
+test('resultados não finitos são detectados antes de exibir', () => {
+  const j = interest(1e300, 100, 1200, 0, 'compound')
+  assert.equal(allFinite(j.invested, j.interest, j.total), false)
+  const ok = interest(1000, 1, 12, 0, 'compound')
+  assert.equal(allFinite(ok.invested, ok.interest, ok.total), true)
+  assert.equal(allFinite(convertCurrency(1e308, 1e10, 1)), false)
+  assert.equal(allFinite(convertCurrency(100, 1, 5)), true)
+  assert.equal(allFinite(convertUnit('Massa', 'kg', 'mg', 1e308)), false)
+  assert.equal(allFinite(convertUnit('Comprimento', 'km', 'm', 1)), true)
+  assert.equal(fmt(pctOf(1e300, 1e300)), '—')
+  assert.equal(fmt(pctRepresents(5, 0)), '—')
+  assert.equal(fmt(pctChange(0, 5)), '—')
+})
+
