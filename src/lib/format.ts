@@ -50,3 +50,14 @@ export function parseInteger(
   const n = parseNum(v, opts)
   return Number.isInteger(n) ? n : NaN
 }
+/** Campo opcional (ex.: aporte): vazio vale 0; texto inválido devolve NaN. */
+export function parseOptional(
+  v: string,
+  opts: { milhar?: boolean } = {}
+): number {
+  return v.trim() === '' ? 0 : parseNum(v, opts)
+}
+
+/** true se todos os valores forem números finitos (sem NaN nem Infinity). */
+export const allFinite = (...nums: number[]): boolean =>
+  nums.every((n) => Number.isFinite(n))
