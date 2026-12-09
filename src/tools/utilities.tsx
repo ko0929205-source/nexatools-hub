@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { Btn, CopyButton, Out, Row, inp, useToast } from '../ui'
 import { UNITS, convertUnit } from '../lib/units'
-import { brl, fmt, parseNum } from '../lib/format'
+import { allFinite, brl, fmt, parseInteger, parseNum, parseOptional } from '../lib/format'
 import { convertCurrency, fetchRates, type Cur } from '../lib/currency'
 import { interest, pctChange, pctOf, pctRepresents } from '../lib/math'
 
@@ -14,7 +14,8 @@ export function UnitConverter() {
   const [v, setV] = useState('1')
   const pick = (c: string) => { const k = Object.keys(UNITS[c]); setCat(c); setFrom(k[0]); setTo(k[1]) }
   const x = parseNum(v)
-  const out = isNaN(x) ? '—' : `${fmt(convertUnit(cat, from, to, x))} ${to}`
+const conv = isNaN(x) ? NaN : convertUnit(cat, from, to, x)
+const out = Number.isFinite(conv) ? `${fmt(conv)} ${to}` : '—'
   const sel = (val: string, set: (s: string) => void, label: string, list: string[]) => (
     <select aria-label={label} className={inp} value={val} onChange={(e) => set(e.target.value)}>{list.map((k) => <option key={k}>{k}</option>)}</select>
   )
@@ -49,11 +50,13 @@ export function CurrencyConverter() {
       .catch((e) => { if (!ctl.signal.aborted) setStatus('Cotação online indisponível: informe as cotações manualmente.') ; void e })
     return () => ctl.abort()
   }, [])
-  const R = (m: string) => (m === 'BRL' ? 1 : parseNum(rates[m as Cur]))
+  const R = (m: string) => (m === 'BRL' ? 1 : parseNum(rates[m as Cur], { milhar: false }))
   const go = () => {
     const x = parseNum(v), ra = R(a), rb = R(b)
     if (isNaN(x) || !(ra > 0) || !(rb > 0)) return toast('Informe o valor e as cotações', true)
-    setOut(`${fmt(convertCurrency(x, ra, rb))} ${b}`); toast('Convertido!')
+    const r = convertCurrency(x, ra, rb)
+if (!allFinite(r)) return toast('Valor grande demais para converter', true)
+setOut(`${fmt(r)} ${b}`); toast('Convertido!')
   }
   return (
     <div className="grid gap-3">
@@ -116,9 +119,12 @@ export function InterestCalc() {
   const [kind, setKind] = useState<'compound' | 'simple'>('compound')
   const [out, setOut] = useState('')
   const go = () => {
-    const C = parseNum(c), i = parseNum(t), n = parseInt(m), A = parseNum(ap) || 0
-    if (isNaN(C) || isNaN(i) || !(n > 0)) return toast('Preencha capital, taxa e meses', true)
-    const r = interest(C, i, n, A, kind)
+    const C = parseNum(c), i = parseNum(t), n = parseInteger(m), A = parseOptional(ap)
+if (isNaN(C) || isNaN(i)) return toast('Preencha capital e taxa', true)
+if (!(n > 0)) return toast('Meses: informe um número inteiro maior que zero', true)
+if (isNaN(A)) return toast('Aporte inválido: deixe em branco ou digite um número', true)
+const r = interest(C, i, n, A, kind)
+if (!allFinite(r.invested, r.interest, r.total)) return toast('Valores grandes demais para calcular', true)
     setOut(`Total investido: ${brl(r.invested)}\nJuros: ${brl(r.interest)}\nMontante final: ${brl(r.total)}`); toast('Simulação pronta!')
   }
   const f = (label: string, val: string, set: (s: string) => void) => (

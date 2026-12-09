@@ -60,3 +60,9 @@ export const Stat = ({ label, value }: { label: string; value: ReactNode }) => (
   </div>
 )
 export const Row = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap items-center gap-2">{children}</div>
+/** Orientação de preenchimento dos campos numéricos. */
+export const NumHint = ({ extra }: { extra?: string }) => (
+  <p className="text-xs text-mt">
+    Use vírgula nos decimais (ex.: 10,50). Pontos de milhar são aceitos (ex.: 1.000,50).{extra ? ` ${extra}` : ''}
+  </p>
+)
