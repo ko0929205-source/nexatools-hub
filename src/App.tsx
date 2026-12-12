@@ -3,7 +3,8 @@ import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Layout } from './components'
 import { toolById } from './data/tools'
 import { Home, NotFound, Plans, StaticPage, ToolPage } from './pages/pages'
-
+import { AuthPage } from './pages/AuthPage'
+import { AuthPage } from './pages/AuthPage'
 /** Redireciona links antigos (#id) da versão em HTML único para as URLs novas. */
 function LegacyHash() {
   const nav = useNavigate()
@@ -29,6 +30,8 @@ export default function App() {
         <Route path="contato" element={<StaticPage id="contato" />} />
         <Route path="privacidade" element={<StaticPage id="privacidade" />} />
         <Route path="termos" element={<StaticPage id="termos" />} />
+<Route path="entrar" element={<AuthPage mode="login" />} />
+<Route path="cadastro" element={<AuthPage mode="register" />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Layout>
