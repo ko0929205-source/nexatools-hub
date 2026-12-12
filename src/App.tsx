@@ -4,7 +4,6 @@ import { Layout } from './components'
 import { toolById } from './data/tools'
 import { Home, NotFound, Plans, StaticPage, ToolPage } from './pages/pages'
 import { AuthPage } from './pages/AuthPage'
-import { AuthPage } from './pages/AuthPage'
 /** Redireciona links antigos (#id) da versão em HTML único para as URLs novas. */
 function LegacyHash() {
   const nav = useNavigate()
