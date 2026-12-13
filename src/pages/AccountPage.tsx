@@ -35,6 +35,7 @@ export function AccountPage() {
   useEffect(() => {
     if (!userId) return
 
+    const id = userId
     let active = true
 
     setLoading(true)
@@ -46,7 +47,7 @@ export function AccountPage() {
         const { data, error } = await supabase
           .from('profiles')
           .select('display_name')
-          .eq('id', userId)
+          .eq('id', id)
           .maybeSingle()
 
         if (!active) return
@@ -86,12 +87,12 @@ export function AccountPage() {
     const value = clean(name)
 
     if (value.length < MIN_NAME) {
-      setError(`Digite um nome com pelo menos ${MIN_NAME} caracteres.`)
+      setError('O nome precisa ter pelo menos 2 caracteres.')
       return
     }
 
     if (value.length > MAX_NAME) {
-      setError(`O nome pode ter no máximo ${MAX_NAME} caracteres.`)
+      setError('O nome pode ter no máximo 60 caracteres.')
       return
     }
 
@@ -114,7 +115,7 @@ export function AccountPage() {
       setSavedName(value)
       setMessage('Nome atualizado com sucesso!')
     } catch {
-      setError('Não foi possível salvar seu nome. Tente novamente.')
+      setError('Ocorreu um erro ao salvar. Tente novamente.')
     } finally {
       setSaving(false)
     }
@@ -137,7 +138,7 @@ export function AccountPage() {
 
       navigate('/', { replace: true })
     } catch {
-      setError('Não foi possível sair da conta. Tente novamente.')
+      setError('Ocorreu um erro ao sair da conta.')
     } finally {
       setSigningOut(false)
     }
@@ -147,54 +148,71 @@ export function AccountPage() {
   const changed = clean(name) !== savedName
 
   return (
-    <div className="mx-auto max-w-md py-8">
-      <div className="rounded-2xl border border-bd bg-sf p-5 sm:p-7">
-        <Link to="/" className="text-sm text-ac">
-          ← Voltar para ferramentas
-        </Link>
-
-        <h1 className="mt-5 text-2xl font-bold">Minha conta</h1>
-
-        <p className="mt-2 text-sm text-mt">
-          Veja seus dados e atualize seu nome de exibição.
+    <section className="mx-auto max-w-xl space-y-5">
+      <div>
+        <p className="text-sm font-semibold uppercase tracking-wider text-ac">
+          NexaTools Hub
         </p>
+        <h1 className="mt-1 text-3xl font-extrabold text-tx">
+          Minha conta
+        </h1>
+        <p className="mt-2 text-sm text-mt">
+          Gerencie suas informações de perfil.
+        </p>
+      </div>
 
-        <div className="mt-6 grid gap-1 text-sm">
-          <span className="font-medium">E-mail</span>
-          <div
-            data-testid="account-email"
-            className="break-all rounded-xl border border-bd bg-bg px-3 py-3 text-mt"
-          >
-            {user?.email}
+      <div className="rounded-2xl border border-bd bg-sf p-5">
+        <h2 className="text-lg font-bold text-tx">
+          Dados da conta
+        </h2>
+
+        <div className="mt-4 space-y-2">
+          <label className="block text-sm font-medium text-mt">
+            E-mail
+          </label>
+          <div className="rounded-xl border border-bd bg-bg px-3 py-3 text-tx break-all">
+            {user?.email ?? '—'}
           </div>
+          <p className="text-xs text-mt">
+            Este é o e-mail usado para entrar na sua conta.
+          </p>
         </div>
 
-        <form onSubmit={handleSave} className="mt-5 grid gap-4">
-          <label className="grid gap-1 text-sm font-medium">
+        <form onSubmit={handleSave} className="mt-5 space-y-3">
+          <label htmlFor="display-name" className="block text-sm font-medium text-mt">
             Nome de exibição
-            <input
-              type="text"
-              value={name}
-              maxLength={MAX_NAME}
-              disabled={!canEdit}
-              autoComplete="nickname"
-              onChange={(event) => {
-                setName(event.target.value)
-                setMessage('')
-              }}
-              className={inp + ' disabled:opacity-60'}
-              placeholder={loading ? 'Carregando…' : 'Como você quer ser chamado'}
-            />
           </label>
 
+          <input
+            id="display-name"
+            type="text"
+            className={inp}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Digite seu nome"
+            minLength={MIN_NAME}
+            maxLength={MAX_NAME}
+            disabled={!canEdit || saving}
+          />
+
+          <p className="text-xs text-mt">
+            De 2 a 60 caracteres.
+          </p>
+
+          {loading && (
+            <p className="text-sm text-mt" role="status">
+              Carregando seus dados...
+            </p>
+          )}
+
           {error && (
-            <p role="alert" className="rounded-lg bg-red-950/40 p-3 text-sm text-red-300">
+            <p className="text-sm text-red-400" role="alert">
               {error}
             </p>
           )}
 
           {message && (
-            <p role="status" className="rounded-lg bg-blue-950/40 p-3 text-sm text-blue-200">
+            <p className="text-sm text-green-400" role="status">
               {message}
             </p>
           )}
@@ -202,24 +220,45 @@ export function AccountPage() {
           <Btn
             type="submit"
             disabled={!canEdit || saving || !changed}
-            className="disabled:opacity-60"
           >
-            {saving ? 'Salvando...' : 'Salvar nome'}
+            {saving ? 'Salvando...' : 'Salvar alterações'}
           </Btn>
         </form>
+      </div>
 
-        <hr className="my-6 border-bd" />
+      <div className="rounded-2xl border border-bd bg-sf p-5">
+        <h2 className="text-lg font-bold text-tx">
+          Seu plano
+        </h2>
+        <p className="mt-2 text-sm text-mt">
+          Você pode consultar os planos disponíveis no NexaTools Hub.
+        </p>
+        <Link
+          to="/planos"
+          className="mt-3 inline-block font-semibold text-ac"
+        >
+          Ver planos
+        </Link>
+      </div>
 
+      <div className="rounded-2xl border border-bd bg-sf p-5">
+        <h2 className="text-lg font-bold text-tx">
+          Encerrar sessão
+        </h2>
+        <p className="mt-2 text-sm text-mt">
+          Saia da sua conta neste dispositivo.
+        </p>
         <Btn
-          ghost
           type="button"
+          ghost
+          className="mt-4"
           onClick={handleSignOut}
           disabled={signingOut}
-          className="w-full disabled:opacity-60"
         >
           {signingOut ? 'Saindo...' : 'Sair da conta'}
         </Btn>
       </div>
-    </div>
+    </section>
   )
 }
+
