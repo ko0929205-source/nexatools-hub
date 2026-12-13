@@ -1,4 +1,11 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+ 
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react'
 import { Navigate } from 'react-router-dom'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
@@ -7,12 +14,16 @@ type AuthState = {
   user: User | null
   session: Session | null
   loading: boolean
+  isPremium: boolean | null
+  premiumLoading: boolean
 }
 
 const AuthCtx = createContext<AuthState>({
   user: null,
   session: null,
   loading: true,
+  isPremium: null,
+  premiumLoading: true,
 })
 
 export const useAuth = () => useContext(AuthCtx)
@@ -22,6 +33,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user: null,
     session: null,
     loading: true,
+    isPremium: null,
+    premiumLoading: true,
   })
 
   useEffect(() => {
@@ -31,11 +44,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         authEventReceived = true
+
         if (active) {
           setState({
             session,
             user: session?.user ?? null,
             loading: false,
+            isPremium: null,
+            premiumLoading: !!session?.user,
           })
         }
       },
@@ -50,6 +66,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         user: session?.user ?? null,
         loading: false,
+        isPremium: null,
+        premiumLoading: !!session?.user,
       })
     }).catch(() => {
       if (!active || authEventReceived) return
@@ -58,6 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session: null,
         user: null,
         loading: false,
+        isPremium: null,
+        premiumLoading: false,
       })
     })
 
@@ -66,6 +86,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sub.subscription.unsubscribe()
     }
   }, [])
+
+  const userId = state.user?.id
+
+  useEffect(() => {
+    let active = true
+
+    if (!userId) {
+      setState((current) => ({
+        ...current,
+        isPremium: false,
+        premiumLoading: false,
+      }))
+      return
+    }
+
+    setState((current) => ({
+      ...current,
+      isPremium: null,
+      premiumLoading: true,
+    }))
+
+    async function checkPremium() {
+      try {
+        const { data, error } = await supabase.rpc('is_premium')
+
+        if (!active) return
+
+        setState((current) => ({
+          ...current,
+          isPremium: error ? null : data === true,
+          premiumLoading: false,
+        }))
+      } catch {
+        if (!active) return
+
+        setState((current) => ({
+          ...current,
+          isPremium: null,
+          premiumLoading: false,
+        }))
+      }
+    }
+
+    void checkPremium()
+
+    return () => {
+      active = false
+    }
+  }, [userId])
 
   return (
     <AuthCtx.Provider value={state}>
