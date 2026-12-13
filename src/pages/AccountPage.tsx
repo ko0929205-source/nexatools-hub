@@ -12,7 +12,7 @@ const MAX_NAME = 60
 const clean = (value: string) => value.trim().replace(/\s+/g, ' ')
 
 export function AccountPage() {
-  const { user } = useAuth()
+  const { user, isPremium, premiumLoading } = useAuth()
   const navigate = useNavigate()
   const userId = user?.id
 
@@ -241,23 +241,44 @@ export function AccountPage() {
         </Link>
       </div>
 
-      <div className="rounded-2xl border border-bd bg-sf p-5">
-        <h2 className="text-lg font-bold text-tx">
-          Encerrar sessão
-        </h2>
-        <p className="mt-2 text-sm text-mt">
-          Saia da sua conta neste dispositivo.
-        </p>
-        <Btn
-          type="button"
-          ghost
-          className="mt-4"
-          onClick={handleSignOut}
-          disabled={signingOut}
-        >
-          {signingOut ? 'Saindo...' : 'Sair da conta'}
-        </Btn>
-      </div>
+     
+<div className="rounded-2xl border border-bd bg-sf p-5">
+  <h2 className="text-lg font-bold text-tx">
+    Seu plano
+  </h2>
+
+  {premiumLoading ? (
+    <p className="mt-2 text-sm text-mt">
+      Verificando seu plano...
+    </p>
+  ) : isPremium === true ? (
+    <>
+      <p className="mt-2 font-semibold text-green-400">
+        Premium ativo
+      </p>
+      <p className="mt-1 text-sm text-mt">
+        Sua conta possui acesso Premium permanente como administrador.
+      </p>
+    </>
+  ) : isPremium === false ? (
+    <>
+      <p className="mt-2 text-sm text-mt">
+        Plano gratuito
+      </p>
+      <Link
+        to="/planos"
+        className="mt-3 inline-block font-semibold text-ac"
+      >
+        Conhecer o Premium
+      </Link>
+    </>
+  ) : (
+    <p className="mt-2 text-sm text-red-400">
+      Não foi possível verificar seu plano. Tente atualizar a página.
+    </p>
+  )}
+</div>
+
     </section>
   )
 }
