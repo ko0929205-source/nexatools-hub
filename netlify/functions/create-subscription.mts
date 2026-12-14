@@ -12,7 +12,7 @@ export default async (req: Request): Promise<Response> => {
       return json({ error: 'Método não permitido.' }, 405)
     }
 
-    // Bloqueia qualquer tentativa de cobrança na produção nesta fase.
+    // Bloqueia cobranças na produção durante os testes.
     if (process.env.CONTEXT === 'production') {
       return json({ error: 'Integração em fase de testes.' }, 403)
     }
@@ -44,6 +44,7 @@ export default async (req: Request): Promise<Response> => {
           apikey: supabaseAnonKey,
           Authorization: `Bearer ${userToken}`,
         },
+        signal: AbortSignal.timeout(15000),
       },
     )
 
@@ -57,24 +58,35 @@ export default async (req: Request): Promise<Response> => {
       return json({ error: 'Confirme seu e-mail antes de assinar.' }, 403)
     }
 
-    const contentLength = Number(req.headers.get('content-length') || 0)
+    const contentLength = Number(
+      req.headers.get('content-length') || 0,
+    )
 
     if (contentLength > 2000) {
       return json({ error: 'Requisição muito grande.' }, 413)
     }
 
-    const body = await req.json()
+    let body: any
+
+    try {
+      body = await req.json()
+    } catch {
+      return json({ error: 'JSON inválido.' }, 400)
+    }
+
     const plan = body?.plan
 
     if (plan !== 'monthly' && plan !== 'annual') {
       return json({ error: 'Plano inválido.' }, 400)
     }
 
-    // O e-mail de comprador de teste pode ser informado apenas
-    // nos Deploy Previews. Na produção será usado o e-mail da conta.
+    // E-mail de comprador de teste somente em Deploy Preview.
     let payerEmail = user.email
 
-    if (process.env.CONTEXT === 'deploy-preview' && body?.payer_email) {
+    if (
+      process.env.CONTEXT === 'deploy-preview' &&
+      body?.payer_email
+    ) {
       if (
         typeof body.payer_email !== 'string' ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.payer_email)
@@ -87,6 +99,8 @@ export default async (req: Request): Promise<Response> => {
 
     const isAnnual = plan === 'annual'
 
+    const amount = isAnnual ? 119.90 : 14.90
+
     const payload = {
       reason: isAnnual
         ? 'NexaTools Hub Premium Anual'
@@ -96,10 +110,11 @@ export default async (req: Request): Promise<Response> => {
       auto_recurring: {
         frequency: isAnnual ? 12 : 1,
         frequency_type: 'months',
-        transaction_amount: isAnnual ? 79.90 : 9.90,
+        transaction_amount: amount,
         currency_id: 'BRL',
       },
-      back_url: 'https://nexatoolshub.com.br/minha-conta?assinatura=retorno',
+      back_url:
+        'https://nexatoolshub.com.br/minha-conta?assinatura=retorno',
       status: 'pending',
     }
 
@@ -120,13 +135,16 @@ export default async (req: Request): Promise<Response> => {
 
     if (!mpResponse.ok) {
       console.error('Mercado Pago:', mpResponse.status, result)
+
       return json({
         error: 'Não foi possível iniciar a assinatura.',
       }, 502)
     }
 
     if (!result.id || !result.init_point) {
-      return json({ error: 'Resposta inválida do Mercado Pago.' }, 502)
+      return json({
+        error: 'Resposta inválida do Mercado Pago.',
+      }, 502)
     }
 
     return json({
