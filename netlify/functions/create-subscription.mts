@@ -6,22 +6,75 @@ function json(data: unknown, status = 200): Response {
   })
 }
 
+async function callSupabaseRpc(
+  url: string,
+  secretKey: string,
+  functionName: string,
+  payload: Record<string, unknown>,
+): Promise<boolean> {
+  const response = await fetch(
+    `${url}/rest/v1/rpc/${functionName}`,
+    {
+      method: 'POST',
+      headers: {
+        apikey: secretKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15000),
+    },
+  )
+
+  const responseText = await response.text()
+
+  if (!response.ok) {
+    console.error(
+      `Supabase RPC ${functionName} falhou:`,
+      response.status,
+    )
+    throw new Error('Falha na operação de assinatura.')
+  }
+
+  let result: unknown
+
+  try {
+    result = JSON.parse(responseText)
+  } catch {
+    throw new Error('Resposta inválida do Supabase.')
+  }
+
+  return result === true
+}
+
 export default async (req: Request): Promise<Response> => {
+  let supabaseUrl = ''
+  let secretKey = ''
+  let userId = ''
+  let creationStarted = false
+
   try {
     if (req.method !== 'POST') {
       return json({ error: 'Método não permitido.' }, 405)
     }
 
-    // Bloqueia cobranças na produção durante os testes.
-    if (process.env.CONTEXT === 'production') {
-      return json({ error: 'Integração em fase de testes.' }, 403)
+    // Somente Deploy Preview durante os testes.
+    if (process.env.CONTEXT !== 'deploy-preview') {
+      return json({ error: 'Integração disponível somente em testes.' }, 403)
     }
 
-    const supabaseUrl = process.env.VITE_SUPABASE_URL
-    const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY
-    const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN
+    supabaseUrl = process.env.VITE_SUPABASE_URL || ''
+    const supabaseAnonKey =
+      process.env.VITE_SUPABASE_ANON_KEY || ''
+    secretKey = process.env.SUPABASE_SECRET_KEY || ''
+    const accessToken =
+      process.env.MERCADOPAGO_ACCESS_TOKEN || ''
 
-    if (!supabaseUrl || !supabaseAnonKey || !accessToken) {
+    if (
+      !supabaseUrl ||
+      !supabaseAnonKey ||
+      !secretKey ||
+      !accessToken
+    ) {
       return json({ error: 'Configuração do servidor incompleta.' }, 500)
     }
 
@@ -54,9 +107,15 @@ export default async (req: Request): Promise<Response> => {
 
     const user = await userResponse.json()
 
-    if (!user.id || !user.email || !user.email_confirmed_at) {
+    if (
+      typeof user.id !== 'string' ||
+      typeof user.email !== 'string' ||
+      !user.email_confirmed_at
+    ) {
       return json({ error: 'Confirme seu e-mail antes de assinar.' }, 403)
     }
+
+    userId = user.id
 
     const contentLength = Number(
       req.headers.get('content-length') || 0,
@@ -80,13 +139,9 @@ export default async (req: Request): Promise<Response> => {
       return json({ error: 'Plano inválido.' }, 400)
     }
 
-    // E-mail de comprador de teste somente em Deploy Preview.
     let payerEmail = user.email
 
-    if (
-      process.env.CONTEXT === 'deploy-preview' &&
-      body?.payer_email
-    ) {
+    if (body?.payer_email !== undefined) {
       if (
         typeof body.payer_email !== 'string' ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.payer_email)
@@ -97,18 +152,52 @@ export default async (req: Request): Promise<Response> => {
       payerEmail = body.payer_email
     }
 
-    const isAnnual = plan === 'annual'
+    const amount = plan === 'annual' ? 119.90 : 14.90
 
-    const amount = isAnnual ? 119.90 : 14.90
+    // 1. Reserva a assinatura no banco.
+    const reserved = await callSupabaseRpc(
+      supabaseUrl,
+      secretKey,
+      'reserve_mp_subscription',
+      {
+        p_user_id: userId,
+        p_plan: plan,
+      },
+    )
 
+    if (!reserved) {
+      return json({
+        error: 'Já existe uma assinatura pendente ou ativa. Verifique sua conta antes de tentar novamente.',
+      }, 409)
+    }
+
+    // 2. Marca que a criação será iniciada.
+    const started = await callSupabaseRpc(
+      supabaseUrl,
+      secretKey,
+      'start_mp_subscription_creation',
+      {
+        p_user_id: userId,
+      },
+    )
+
+    if (!started) {
+      return json({
+        error: 'Não foi possível iniciar a reserva. Tente novamente mais tarde.',
+      }, 409)
+    }
+
+    creationStarted = true
+
+    // 3. Solicita a assinatura ao Mercado Pago.
     const payload = {
-      reason: isAnnual
+      reason: plan === 'annual'
         ? 'NexaTools Hub Premium Anual'
         : 'NexaTools Hub Premium Mensal',
-      external_reference: user.id,
+      external_reference: userId,
       payer_email: payerEmail,
       auto_recurring: {
-        frequency: isAnnual ? 12 : 1,
+        frequency: plan === 'annual' ? 12 : 1,
         frequency_type: 'months',
         transaction_amount: amount,
         currency_id: 'BRL',
@@ -131,21 +220,70 @@ export default async (req: Request): Promise<Response> => {
       },
     )
 
-    const result = await mpResponse.json()
+    const responseText = await mpResponse.text()
+    let result: any = null
+
+    try {
+      result = JSON.parse(responseText)
+    } catch {
+      // Resposta ilegível: não liberar a reserva.
+    }
 
     if (!mpResponse.ok) {
-      console.error('Mercado Pago:', mpResponse.status, result)
+      console.error(
+        'Mercado Pago recusou a criação:',
+        mpResponse.status,
+      )
+
+      // Somente rejeições definitivas liberam a reserva.
+      if ([400, 401, 403, 422].includes(mpResponse.status)) {
+        await callSupabaseRpc(
+          supabaseUrl,
+          secretKey,
+          'release_mp_subscription_reservation',
+          {
+            p_user_id: userId,
+          },
+        )
+
+        creationStarted = false
+      }
 
       return json({
-        error: 'Não foi possível iniciar a assinatura.',
+        error: 'Não foi possível confirmar a criação da assinatura. Verifique sua conta antes de tentar novamente.',
       }, 502)
     }
 
-    if (!result.id || !result.init_point) {
+    // Resposta positiva sem os dados necessários:
+    // manter a reserva bloqueada para reconciliação.
+    if (
+      !result ||
+      typeof result.id !== 'string' ||
+      typeof result.init_point !== 'string'
+    ) {
       return json({
-        error: 'Resposta inválida do Mercado Pago.',
+        error: 'O Mercado Pago respondeu sem os dados necessários. A reserva foi mantida para verificação.',
       }, 502)
     }
+
+    // 4. Confirma o ID no Supabase.
+    const confirmed = await callSupabaseRpc(
+      supabaseUrl,
+      secretKey,
+      'confirm_mp_subscription_creation',
+      {
+        p_user_id: userId,
+        p_preapproval_id: result.id,
+      },
+    )
+
+    if (!confirmed) {
+      return json({
+        error: 'A assinatura foi criada, mas não conseguimos confirmar seu registro. Não tente criar outra; será necessário verificar a assinatura.',
+      }, 502)
+    }
+
+    creationStarted = false
 
     return json({
       id: result.id,
@@ -154,8 +292,12 @@ export default async (req: Request): Promise<Response> => {
   } catch (error) {
     console.error('Erro ao criar assinatura:', error)
 
+    // Se a criação já começou, nunca liberar automaticamente.
+    // Timeout ou falha de rede podem ocorrer após a criação no Mercado Pago.
     return json({
-      error: 'Erro interno ao iniciar a assinatura.',
+      error: creationStarted
+        ? 'Não foi possível confirmar o resultado. A reserva foi mantida por segurança; não tente assinar novamente agora.'
+        : 'Erro interno ao iniciar a assinatura.',
     }, 500)
   }
 }
