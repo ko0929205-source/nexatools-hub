@@ -1,8 +1,9 @@
- 
+
 import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -37,6 +38,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     premiumLoading: true,
   })
 
+  const currentUserIdRef = useRef<string | null>(null)
+
   useEffect(() => {
     let active = true
     let authEventReceived = false
@@ -45,41 +48,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       (_event, session) => {
         authEventReceived = true
 
+        const user = session?.user ?? null
+        currentUserIdRef.current = user?.id ?? null
+
         if (active) {
           setState({
             session,
-            user: session?.user ?? null,
+            user,
             loading: false,
             isPremium: null,
-            premiumLoading: !!session?.user,
+            premiumLoading: !!user,
           })
         }
       },
     )
 
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (!active || authEventReceived) return
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active || authEventReceived) return
 
-      const session = error ? null : data.session
+        const session = error ? null : data.session
+        const user = session?.user ?? null
 
-      setState({
-        session,
-        user: session?.user ?? null,
-        loading: false,
-        isPremium: null,
-        premiumLoading: !!session?.user,
+        currentUserIdRef.current = user?.id ?? null
+
+        setState({
+          session,
+          user,
+          loading: false,
+          isPremium: null,
+          premiumLoading: !!user,
+        })
       })
-    }).catch(() => {
-      if (!active || authEventReceived) return
+      .catch(() => {
+        if (!active || authEventReceived) return
 
-      setState({
-        session: null,
-        user: null,
-        loading: false,
-        isPremium: null,
-        premiumLoading: false,
+        currentUserIdRef.current = null
+
+        setState({
+          session: null,
+          user: null,
+          loading: false,
+          isPremium: null,
+          premiumLoading: false,
+        })
       })
-    })
 
     return () => {
       active = false
@@ -98,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isPremium: false,
         premiumLoading: false,
       }))
+
       return
     }
 
@@ -111,7 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const { data, error } = await supabase.rpc('is_premium')
 
-        if (!active) return
+        if (!active || currentUserIdRef.current !== userId) return
 
         setState((current) => ({
           ...current,
@@ -119,7 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           premiumLoading: false,
         }))
       } catch {
-        if (!active) return
+        if (!active || currentUserIdRef.current !== userId) return
 
         setState((current) => ({
           ...current,
@@ -147,7 +162,11 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
 
   if (loading) {
-    return <p role="status" className="py-10 text-center text-mt">Carregando…</p>
+    return (
+      <p role="status" className="py-10 text-center text-mt">
+        Carregando…
+      </p>
+    )
   }
 
   if (!user) {
