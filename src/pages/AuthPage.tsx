@@ -1,3 +1,4 @@
+ 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -19,6 +20,9 @@ export function AuthPage({ mode }: AuthPageProps) {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+
+    if (loading) return
+
     setMessage('')
     setError('')
 
@@ -49,7 +53,9 @@ export function AuthPage({ mode }: AuthPageProps) {
         if (data.session) {
           navigate('/')
         } else {
-          setMessage('Cadastro iniciado! Confira seu e-mail para confirmar sua conta.')
+          setMessage(
+            'Cadastro iniciado! Confira seu e-mail para confirmar sua conta.',
+          )
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -58,10 +64,15 @@ export function AuthPage({ mode }: AuthPageProps) {
         })
 
         if (error) throw error
+
         navigate('/')
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível concluir. Tente novamente.')
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível concluir. Tente novamente.',
+      )
     } finally {
       setLoading(false)
     }
@@ -70,7 +81,9 @@ export function AuthPage({ mode }: AuthPageProps) {
   return (
     <div className="mx-auto max-w-md py-8">
       <div className="rounded-2xl border border-bd bg-sf p-5 sm:p-7">
-        <Link to="/" className="text-sm text-ac">← Voltar para ferramentas</Link>
+        <Link to="/" className="text-sm text-ac">
+          ← Voltar para ferramentas
+        </Link>
 
         <h1 className="mt-5 text-2xl font-bold">
           {isRegister ? 'Criar sua conta' : 'Entrar no NexaTools'}
@@ -127,13 +140,19 @@ export function AuthPage({ mode }: AuthPageProps) {
           )}
 
           {error && (
-            <p role="alert" className="rounded-lg bg-red-950/40 p-3 text-sm text-red-300">
+            <p
+              role="alert"
+              className="rounded-lg bg-red-950/40 p-3 text-sm text-red-300"
+            >
               {error}
             </p>
           )}
 
           {message && (
-            <p role="status" className="rounded-lg bg-blue-950/40 p-3 text-sm text-blue-200">
+            <p
+              role="status"
+              className="rounded-lg bg-blue-950/40 p-3 text-sm text-blue-200"
+            >
               {message}
             </p>
           )}
