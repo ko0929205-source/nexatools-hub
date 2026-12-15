@@ -1,4 +1,5 @@
 
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
@@ -54,7 +55,9 @@ export function AccountPage() {
 
         if (error) {
           setLoadFailed(true)
-          setError('Não foi possível carregar seu perfil. Atualize a página e tente novamente.')
+          setError(
+            'Não foi possível carregar seu perfil. Atualize a página e tente novamente.',
+          )
         } else {
           const value = data?.display_name ?? ''
           setName(value)
@@ -62,8 +65,11 @@ export function AccountPage() {
         }
       } catch {
         if (!active) return
+
         setLoadFailed(true)
-        setError('Não foi possível carregar seu perfil. Atualize a página e tente novamente.')
+        setError(
+          'Não foi possível carregar seu perfil. Atualize a página e tente novamente.',
+        )
       } finally {
         if (active) setLoading(false)
       }
@@ -153,11 +159,13 @@ export function AccountPage() {
         <p className="text-sm font-semibold uppercase tracking-wider text-ac">
           NexaTools Hub
         </p>
+
         <h1 className="mt-1 text-3xl font-extrabold text-tx">
           Minha conta
         </h1>
+
         <p className="mt-2 text-sm text-mt">
-          Gerencie suas informações de perfil.
+          Gerencie suas informações e acompanhe seu plano.
         </p>
       </div>
 
@@ -170,16 +178,21 @@ export function AccountPage() {
           <label className="block text-sm font-medium text-mt">
             E-mail
           </label>
-          <div className="rounded-xl border border-bd bg-bg px-3 py-3 text-tx break-all">
+
+          <div className="break-all rounded-xl border border-bd bg-bg px-3 py-3 text-tx">
             {user?.email ?? '—'}
           </div>
+
           <p className="text-xs text-mt">
             Este é o e-mail usado para entrar na sua conta.
           </p>
         </div>
 
         <form onSubmit={handleSave} className="mt-5 space-y-3">
-          <label htmlFor="display-name" className="block text-sm font-medium text-mt">
+          <label
+            htmlFor="display-name"
+            className="block text-sm font-medium text-mt"
+          >
             Nome de exibição
           </label>
 
@@ -230,55 +243,59 @@ export function AccountPage() {
         <h2 className="text-lg font-bold text-tx">
           Seu plano
         </h2>
-        <p className="mt-2 text-sm text-mt">
-          Você pode consultar os planos disponíveis no NexaTools Hub.
-        </p>
-        <Link
-          to="/planos"
-          className="mt-3 inline-block font-semibold text-ac"
-        >
-          Ver planos
-        </Link>
+
+        {premiumLoading ? (
+          <p className="mt-2 text-sm text-mt" role="status">
+            Verificando seu plano...
+          </p>
+        ) : isPremium === true ? (
+          <>
+            <p className="mt-3 font-semibold text-green-400">
+              ✓ Premium ativo
+            </p>
+
+            <p className="mt-1 text-sm text-mt">
+              Sua conta possui acesso aos recursos Premium.
+            </p>
+          </>
+        ) : isPremium === false ? (
+          <>
+            <p className="mt-3 text-sm text-mt">
+              Você está utilizando o plano gratuito.
+            </p>
+
+            <Link
+              to="/planos"
+              className="mt-3 inline-block font-semibold text-ac"
+            >
+              Conhecer os planos Premium →
+            </Link>
+          </>
+        ) : (
+          <p className="mt-3 text-sm text-red-400">
+            Não foi possível verificar seu plano. Tente atualizar a página.
+          </p>
+        )}
       </div>
 
-     
-<div className="rounded-2xl border border-bd bg-sf p-5">
-  <h2 className="text-lg font-bold text-tx">
-    Seu plano
-  </h2>
+      <div className="rounded-2xl border border-bd bg-sf p-5">
+        <h2 className="text-lg font-bold text-tx">
+          Segurança
+        </h2>
 
-  {premiumLoading ? (
-    <p className="mt-2 text-sm text-mt">
-      Verificando seu plano...
-    </p>
-  ) : isPremium === true ? (
-    <>
-      <p className="mt-2 font-semibold text-green-400">
-        Premium ativo
-      </p>
-      <p className="mt-1 text-sm text-mt">
-        Sua conta possui acesso Premium permanente como administrador.
-      </p>
-    </>
-  ) : isPremium === false ? (
-    <>
-      <p className="mt-2 text-sm text-mt">
-        Plano gratuito
-      </p>
-      <Link
-        to="/planos"
-        className="mt-3 inline-block font-semibold text-ac"
-      >
-        Conhecer o Premium
-      </Link>
-    </>
-  ) : (
-    <p className="mt-2 text-sm text-red-400">
-      Não foi possível verificar seu plano. Tente atualizar a página.
-    </p>
-  )}
-</div>
+        <p className="mt-2 text-sm text-mt">
+          Encerre sua sessão neste dispositivo quando desejar.
+        </p>
 
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={signingOut}
+          className="mt-4 rounded-xl border border-bd px-4 py-3 font-semibold text-tx transition hover:bg-bg disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {signingOut ? 'Saindo...' : 'Sair da conta'}
+        </button>
+      </div>
     </section>
   )
 }
