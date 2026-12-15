@@ -340,12 +340,12 @@ export function Plans() {
             <span className="text-sm font-normal text-mt"> / mês</span>
           </div>
 
-          <ul className="space-y-2 text-sm">
-            <li>✓ Experiência sem anúncios</li>
-            <li>✓ Ferramentas exclusivas</li>
-            <li>✓ Recursos avançados</li>
-            <li>✓ Acesso aos recursos Premium disponíveis</li>
-          </ul>
+          <ul className="space-y-2 text-sm text-mt">
+  <li>🔜 Experiência sem anúncios (planejado)</li>
+  <li>🔜 Ferramentas exclusivas (planejadas)</li>
+  <li>🔜 Recursos avançados (planejados)</li>
+  <li>🔜 Novos recursos Premium conforme forem lançados</li>
+</ul>
 
           <button
             type="button"
@@ -378,12 +378,12 @@ export function Plans() {
             Equivalente a aproximadamente R$ 9,99 por mês.
           </p>
 
-          <ul className="space-y-2 text-sm">
-            <li>✓ Experiência sem anúncios</li>
-            <li>✓ Ferramentas exclusivas</li>
-            <li>✓ Recursos avançados</li>
-            <li>✓ Acesso aos recursos Premium disponíveis</li>
-          </ul>
+          <ul className="space-y-2 text-sm text-mt">
+  <li>🔜 Experiência sem anúncios (planejado)</li>
+  <li>🔜 Ferramentas exclusivas (planejadas)</li>
+  <li>🔜 Recursos avançados (planejados)</li>
+  <li>🔜 Novos recursos Premium conforme forem lançados</li>
+</ul>
 
           <button
             type="button"
