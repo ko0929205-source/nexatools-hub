@@ -15,7 +15,7 @@ export function Home() {
 
   useSEO({
     title: 'NexaTools Hub – Suas ferramentas digitais em um só lugar',
-    description: '15 ferramentas digitais gratuitas: contador de palavras, gerador de senhas, QR Code, calculadoras, conversores e mais.',
+    description: `${tools.length} ferramentas digitais gratuitas: contador de palavras, gerador de senhas, QR Code, calculadoras, conversores e mais.`,
     path: '/',
     jsonLd: {
       '@context': 'https://schema.org',
@@ -96,19 +96,26 @@ export function Home() {
 
           <AdSlot />
 
-          {categories.map((c) => (
-            <section key={c} className="mt-6">
-              <h2 className="mb-3 text-xl font-semibold">{c}</h2>
-              <ToolGrid list={tools.filter((t) => t.category === c)} />
-            </section>
-          ))}
+          {categories.map((c) => {
+  // As ferramentas populares já aparecem em "Mais populares".
+  const rest = tools.filter((t) => t.category === c && !t.popular)
+
+  if (!rest.length) return null
+
+  return (
+    <section key={c} className="mt-6">
+      <h2 className="mb-3 text-xl font-semibold">{c}</h2>
+      <ToolGrid list={rest} />
+    </section>
+  )
+})}
 
           <section className="mt-6">
             <h2 className="mb-3 text-xl font-semibold">Novidades</h2>
             <div className="grid gap-2 rounded-2xl border border-bd bg-sf p-4">
-              <div>🚀 Lançamento com 15 ferramentas gratuitas.</div>
-              <div>🔜 Em breve: ferramentas exclusivas e plano Premium.</div>
-            </div>
+  <div>🔜 Em breve: ferramentas exclusivas e plano Premium.</div>
+</div>
+      
           </section>
         </>
       )}
@@ -311,7 +318,7 @@ export function Plans() {
           </div>
 
           <ul className="space-y-2 text-sm">
-            <li>✓ Acesso às 15 ferramentas gratuitas</li>
+            <li>✓ Acesso às {tools.length} ferramentas gratuitas</li>
             <li>✓ Sem necessidade de cadastro para usar as ferramentas</li>
             <li>✓ Acesso direto pelo navegador</li>
             <li>✓ Recursos essenciais</li>
