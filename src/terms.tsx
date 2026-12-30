@@ -1,198 +1,361 @@
 import type { ReactNode } from 'react'
 
-// PENDENCIA: preencher antes de publicar (nao publicar com colchetes).
-const LAST_UPDATE = '4 de dezembro de 2026'
+const CONTENT = String.raw`# TERMOS DE USO
 
-type Block = string | string[] | { contact: true }
-interface Section { title: string; blocks: Block[] }
+**Nexa Digital — NexaTools Hub**
 
-const SECTIONS: Section[] = [
-  {
-    title: '1. Aceitação e sobre estes Termos',
-    blocks: [
-      '1.1. Estes Termos de Uso regulam o acesso e a utilização do NexaTools Hub, plataforma de ferramentas digitais disponibilizada sob a marca Nexa Digital em https://nexatools-hub.netlify.app.',
-      '1.2. Ao acessar ou utilizar o site, você declara que leu e compreendeu estes Termos. Se não concordar com eles, não utilize o site.',
-      '1.3. Estes Termos devem ser lidos em conjunto com a Política de Privacidade, disponível na página /privacidade. Em relação ao tratamento de dados pessoais, prevalece a Política de Privacidade.',
-    ],
-  },
-  {
-    title: '2. Definições',
-    blocks: [
-      [
-        'Site ou Plataforma: o NexaTools Hub e suas páginas.',
-        'Ferramentas: os recursos disponibilizados no site, como contador de palavras, gerador de senhas, gerador de QR Code, calculadoras, conversor de moedas e lista de tarefas.',
-        'Usuário: qualquer pessoa que acessa ou utiliza o site.',
-        'Nexa Digital: marca responsável pelo NexaTools Hub.',
-      ],
-    ],
-  },
-  {
-    title: '3. Descrição do serviço',
-    blocks: [
-      '3.1. O NexaTools Hub reúne ferramentas digitais gratuitas que, em regra, funcionam diretamente no navegador do usuário.',
-      '3.2. Atualmente, o uso das ferramentas não exige cadastro, login ou pagamento.',
-      '3.3. A Nexa Digital poderá adicionar, alterar, limitar ou retirar ferramentas e recursos, buscando reduzir impactos aos usuários e sem prejuízo de direitos previstos em lei.',
-    ],
-  },
-  {
-    title: '4. Condições de acesso e uso',
-    blocks: [
-      '4.1. O acesso depende de dispositivo, navegador e conexão com a internet fornecidos e custeados pelo usuário.',
-      '4.2. O NexaTools Hub é um site de ferramentas de uso geral e não é direcionado a crianças. Menores de 18 anos devem utilizá-lo com a ciência e o acompanhamento de seus pais ou responsáveis. Atualmente, o uso das ferramentas não exige o fornecimento de dados pessoais e o site não possui anúncios ativos. Caso isso mude, estes Termos e a Política de Privacidade serão atualizados.',
-      '4.3. O uso deve ser pessoal, lícito e de boa-fé. O conteúdo que o usuário insere ou gera nas ferramentas continua sendo dele.',
-    ],
-  },
-  {
-    title: '5. Responsabilidades do usuário',
-    blocks: [
-      'O usuário é responsável por:',
-      [
-        'Utilizar o site de acordo com a lei e com estes Termos.',
-        'Verificar os resultados antes de tomar decisões importantes com base neles.',
-        'Guardar com segurança as senhas geradas e não reutilizá-las em vários serviços.',
-        'Revisar o conteúdo de QR Codes antes de usá-los ou divulgá-los.',
-        'Não inserir dados pessoais ou informações confidenciais de terceiros sem autorização ou base legal.',
-        'Fornecer informações verdadeiras ao entrar em contato com a Nexa Digital.',
-        'Manter seu dispositivo e navegador atualizados e seguros.',
-      ],
-    ],
-  },
-  {
-    title: '6. Uso proibido',
-    blocks: [
-      'É proibido:',
-      [
-        'Violar leis ou direitos de terceiros por meio do site.',
-        'Usar as ferramentas para fraude, golpes, phishing, spam ou conteúdo enganoso ou ilícito, inclusive por meio de QR Codes.',
-        'Tentar acessar sistemas, contas ou dados sem autorização.',
-        'Interferir no funcionamento do site, sobrecarregá-lo ou realizar acessos automatizados abusivos.',
-        'Burlar medidas de segurança ou explorar falhas.',
-        'Copiar, modificar ou distribuir o site, sua marca ou seu código de forma que viole direitos, ou se passar pela Nexa Digital.',
-      ],
-    ],
-  },
-  {
-    title: '7. Propriedade intelectual',
-    blocks: [
-      '7.1. Os elementos próprios do site, como a marca NexaTools Hub, o nome Nexa Digital, os logotipos, o design, os textos e o código desenvolvido pela Nexa Digital, pertencem à Nexa Digital ou a seus licenciantes e são protegidos pela legislação brasileira aplicável, em especial a Lei de Direitos Autorais (Lei nº 9.610/1998). Marcas, nomes e conteúdos de terceiros eventualmente mencionados no site, bem como bibliotecas de código aberto e serviços de terceiros, pertencem aos seus respectivos titulares e seguem seus próprios termos e licenças.',
-      '7.2. É concedida ao usuário uma licença limitada, não exclusiva, intransferível e revogável para usar as ferramentas pelo navegador, para fins pessoais. Isso não representa cessão de direitos.',
-      '7.3. A menção a marcas, serviços ou bibliotecas de terceiros tem caráter informativo e não indica parceria, patrocínio ou endosso.',
-      '7.4. Quem identificar conteúdo do site que viole direitos autorais ou outros direitos pode escrever ao e-mail oficial informando o conteúdo, a titularidade do direito alegado e seus dados de contato. A Nexa Digital analisará o pedido e adotará as providências cabíveis.',
-    ],
-  },
-  {
-    title: '8. Serviços de terceiros',
-    blocks: [
-      '8.1. O site utiliza serviços externos: (a) a hospedagem pela Netlify, que pode processar informações técnicas de acesso, como endereço IP e dados do navegador; e (b) uma API pública de cotações de moedas (open.er-api.com), consultada automaticamente ao abrir o Conversor de Moedas, sem o envio do valor digitado. O site também pode conter links para páginas de terceiros.',
-      '8.2. A Nexa Digital não controla os serviços de terceiros e, por isso, não garante sua disponibilidade, continuidade ou exatidão. Cada serviço é regido por seus próprios termos e políticas de privacidade. Se um serviço externo ficar indisponível, as ferramentas que dependem dele podem funcionar de forma limitada ou deixar de funcionar temporariamente. Mais informações sobre dados estão na Política de Privacidade.',
-    ],
-  },
-  {
-    title: '9. Natureza das informações e resultados',
-    blocks: [
-      '9.1. As ferramentas geram resultados automáticos e informativos, que podem conter imprecisões ou erros.',
-      '9.2. Calculadoras e simulações têm caráter educativo e não constituem aconselhamento financeiro, contábil, tributário, jurídico ou recomendação de investimento.',
-      '9.3. As cotações de moedas vêm de terceiros, podem estar defasadas e não devem ser a única base para operações financeiras. Quando a API estiver indisponível, o usuário pode informar a cotação manualmente; nesse caso, o resultado depende do valor informado por ele.',
-      '9.4. O gerador de senhas funciona no próprio navegador, e as senhas geradas não são enviadas aos servidores da Nexa Digital. Cabe ao usuário armazená-las com segurança e adotar camadas adicionais de proteção.',
-    ],
-  },
-  {
-    title: '10. Disponibilidade do serviço',
-    blocks: [
-      '10.1. A Nexa Digital busca manter o site disponível, mas não garante funcionamento ininterrupto ou livre de falhas, que podem decorrer de manutenção, falhas de terceiros ou eventos fora de seu controle.',
-      '10.2. O site poderá ser suspenso temporariamente para manutenção, atualização ou segurança.',
-      '10.3. As tarefas da Lista de Tarefas ficam salvas no armazenamento local do navegador, no próprio dispositivo. Limpar os dados do navegador, trocar de dispositivo ou falhas técnicas podem causar sua perda. Recomendamos manter cópia do que for importante.',
-    ],
-  },
-  {
-    title: '11. Planos gratuitos e Premium',
-    blocks: [
-      '11.1. Atualmente, todas as ferramentas disponíveis são gratuitas. Não há cobrança, plano Premium nem sistema de assinatura ativo.',
-      '11.2. A Nexa Digital poderá, no futuro, oferecer planos pagos, contas de usuário, recursos adicionais ou anúncios. Antes de qualquer contratação ou da ativação desses recursos, estes Termos e a Política de Privacidade serão atualizados, e serão informados com clareza os recursos, o preço, a forma de pagamento, a renovação, o cancelamento e os direitos do consumidor, inclusive o de arrependimento previsto em lei, quando aplicável. As novas condições não retroagem e não afetam direitos já adquiridos pelo usuário. Contratações já realizadas seguirão as condições informadas no momento da contratação, salvo concordância expressa do usuário ou imposição legal.',
-      '11.3. A menção a possíveis recursos futuros não constitui promessa ou obrigação de lançamento.',
-      '11.4. Mudanças no que é oferecido gratuitamente serão informadas no site e não afetarão direitos previstos em lei nem condições já contratadas em eventuais planos futuros.',
-    ],
-  },
-  {
-    title: '12. Suspensão, bloqueio e encerramento de acesso',
-    blocks: [
-      '12.1. Como atualmente não há contas de usuário, a Nexa Digital poderá adotar apenas medidas técnicas cabíveis, como restringir acessos abusivos ou retirar recursos do site.',
-      '12.2. Essas medidas poderão ser adotadas em caso de violação destes Termos, uso proibido, reincidência, risco à segurança ou à estabilidade do site, ou ordem legal ou judicial.',
-      '12.3. Quando necessário para proteger o site, terceiros ou cumprir a lei, a medida poderá ser aplicada sem aviso prévio. Nos demais casos, buscaremos comunicar quando houver meio de contato.',
-      '12.4. O usuário pode solicitar a reavaliação de uma medida pelo e-mail oficial.',
-      '12.5. Se contas de usuário forem criadas no futuro, estes Termos serão atualizados com regras específicas de suspensão, cancelamento e exclusão de dados.',
-      '12.6. O usuário pode deixar de usar o site a qualquer momento.',
-    ],
-  },
-  {
-    title: '13. Limitação de responsabilidade',
-    blocks: [
-      '13.1. A Nexa Digital responde pelos danos que causar ao usuário, nos termos da lei. Dentro dos limites legais, ela não responde por danos que decorram exclusivamente de: (a) uso do site em desacordo com estes Termos; (b) decisões tomadas pelo usuário com base nos resultados das ferramentas, sem a devida verificação; (c) falhas de serviços de terceiros fora do controle razoável da Nexa Digital, quando não houver culpa dela; (d) falhas do dispositivo, do navegador ou da conexão do usuário; (e) perda de dados armazenados localmente por ação do usuário ou do navegador.',
-      '13.2. Nada nestes Termos exclui ou limita a responsabilidade por dolo, nem direitos ou responsabilidades que a lei não permita excluir ou limitar, inclusive os direitos do consumidor previstos no Código de Defesa do Consumidor (Lei nº 8.078/1990).',
-      '13.3. O usuário responde, nos termos da lei, pelos danos que causar à Nexa Digital ou a terceiros por uso do site em violação destes Termos ou da legislação.',
-    ],
-  },
-  {
-    title: '14. Privacidade e proteção de dados',
-    blocks: [
-      'O tratamento de dados pessoais segue a Política de Privacidade e a Lei Geral de Proteção de Dados (Lei nº 13.709/2018). Mensagens enviadas por e-mail à Nexa Digital serão tratadas conforme a Política. Pedidos relacionados aos direitos dos titulares devem ser enviados ao e-mail oficial.',
-    ],
-  },
-  {
-    title: '15. Alterações nestes Termos',
-    blocks: [
-      '15.1. Estes Termos poderão ser atualizados periodicamente. A data da última atualização aparece no início do documento.',
-      '15.2. As mudanças valem a partir da publicação e não retroagem. Alterações relevantes serão destacadas no site.',
-      '15.3. O uso do site após a publicação da nova versão indica ciência das mudanças. Quem não concordar deve deixar de usar o site.',
-      '15.4. Mudanças que criem cobrança, alterem condições de planos pagos contratados ou criem novos tratamentos de dados serão comunicadas com antecedência e, quando exigido por lei, dependerão de consentimento ou aceite expresso.',
-    ],
-  },
-  {
-    title: '16. Legislação aplicável e foro',
-    blocks: [
-      '16.1. Estes Termos são regidos pela legislação brasileira.',
-      '16.2. Antes de qualquer medida judicial, as partes buscarão resolver a questão de forma amigável pelo e-mail oficial.',
-      '16.3. Para usuários consumidores, fica assegurado o foro do seu domicílio, nos termos da legislação consumerista. Nos demais casos, aplicam-se as regras legais de competência.',
-    ],
-  },
-  {
-    title: '17. Contato e suporte',
-    blocks: [
-      'Para dúvidas, problemas técnicos, sugestões, comunicações sobre direitos autorais ou solicitações de privacidade:',
-      { contact: true },
-      'Buscamos responder em prazo razoável.',
-    ],
-  },
-]
+**Última atualização: 30 de dezembro de 2026**
 
-function renderBlock(b: Block, i: number): ReactNode {
-  if (typeof b === 'string') return <p key={i} className="mb-3">{b}</p>
-  if (Array.isArray(b)) {
-    return <ul key={i} className="mb-3 list-disc space-y-1 pl-5">{b.map((li) => <li key={li}>{li}</li>)}</ul>
+## 1. Aceitação e apresentação
+
+Estes Termos de Uso regulam o acesso e a utilização do NexaTools Hub, plataforma de ferramentas digitais disponibilizada pela Nexa Digital por meio do endereço:
+
+https://nexatoolshub.com.br
+
+Ao acessar ou utilizar a plataforma, o usuário declara que leu e compreendeu estes Termos.
+
+Caso não concorde com as condições apresentadas, deverá deixar de utilizar os serviços.
+
+Estes Termos devem ser interpretados em conjunto com a Política de Privacidade, disponível em:
+
+https://nexatoolshub.com.br/privacidade
+
+## 2. Definições
+
+Para os efeitos destes Termos:
+
+- **Nexa Digital:** responsável pela disponibilização da plataforma sob essa marca.
+- **NexaTools Hub:** plataforma que reúne ferramentas digitais e funcionalidades relacionadas.
+- **Usuário:** qualquer pessoa que acesse ou utilize a plataforma.
+- **Ferramentas:** recursos digitais disponibilizados no site, como calculadoras, conversores, geradores e ferramentas de produtividade.
+- **Conta:** cadastro utilizado para autenticação e acesso às funcionalidades que exigem identificação.
+- **Serviços de terceiros:** plataformas e fornecedores externos utilizados para hospedagem, autenticação, publicidade e demais funcionalidades.
+
+## 3. Descrição dos serviços
+
+O NexaTools Hub reúne ferramentas digitais destinadas a facilitar atividades cotidianas de produtividade, organização, cálculos e conversão de informações.
+
+Entre as ferramentas disponibilizadas estão:
+
+- Contador de palavras e caracteres;
+- Gerador de senhas;
+- Cronômetro online;
+- Lista de tarefas;
+- Calculadora simples;
+- Conversor de maiúsculas e minúsculas;
+- Removedor de espaços duplicados;
+- Contador de linhas;
+- Gerador de textos;
+- Resumidor de textos;
+- Conversor de unidades;
+- Conversor de moedas;
+- Calculadora de porcentagem;
+- Calculadora de juros;
+- Gerador de QR Code.
+
+A Nexa Digital poderá adicionar novas ferramentas, atualizar funcionalidades, modificar recursos ou retirar serviços, respeitando os direitos dos usuários e as obrigações legais aplicáveis.
+
+## 4. Cadastro e utilização de contas
+
+Determinadas funcionalidades do NexaTools Hub poderão exigir cadastro e autenticação.
+
+Ao criar uma conta, o usuário deverá fornecer informações verdadeiras e manter seus dados de acesso protegidos.
+
+O usuário é responsável por:
+
+- Manter a confidencialidade de suas credenciais;
+- Não compartilhar indevidamente sua conta;
+- Informar eventuais acessos suspeitos;
+- Utilizar a plataforma de maneira lícita;
+- Manter informações cadastrais atualizadas, quando necessário.
+
+A autenticação é realizada por meio do Supabase. A área da conta pode utilizar informações de perfil, como nome de exibição, além dos dados necessários à autenticação.
+
+A Nexa Digital poderá adotar medidas de segurança e restringir acessos em situações de uso indevido, fraude ou risco à plataforma.
+
+## 5. Condições de acesso
+
+O acesso ao NexaTools Hub depende de dispositivo, navegador e conexão com a internet compatíveis.
+
+Algumas ferramentas poderão funcionar diretamente no navegador, enquanto outras poderão depender de serviços externos.
+
+O usuário é responsável por manter seu dispositivo e navegador atualizados e utilizar a plataforma de maneira segura.
+
+A Nexa Digital não garante funcionamento ininterrupto ou ausência total de falhas.
+
+## 6. Responsabilidades do usuário
+
+O usuário compromete-se a:
+
+- Utilizar a plataforma conforme a legislação brasileira;
+- Respeitar os direitos de terceiros;
+- Não utilizar as ferramentas para atividades fraudulentas ou ilícitas;
+- Verificar os resultados antes de utilizá-los em decisões importantes;
+- Manter suas credenciais de acesso protegidas;
+- Não inserir informações confidenciais de terceiros sem autorização ou base legal;
+- Não tentar comprometer a segurança ou estabilidade da plataforma;
+- Utilizar os recursos de forma responsável.
+
+O usuário permanece responsável pelas informações inseridas nas ferramentas e pela utilização dos resultados obtidos.
+
+## 7. Usos proibidos
+
+É proibido utilizar o NexaTools Hub para:
+
+- Praticar fraudes, golpes ou atividades criminosas;
+- Criar ou disseminar conteúdos destinados a phishing ou enganar terceiros;
+- Enviar spam ou realizar atividades abusivas;
+- Tentar acessar contas, sistemas ou informações sem autorização;
+- Explorar vulnerabilidades ou burlar mecanismos de segurança;
+- Interferir no funcionamento da plataforma;
+- Realizar acessos automatizados abusivos;
+- Violar direitos autorais, marcas ou outros direitos de propriedade intelectual;
+- Utilizar a identidade da Nexa Digital de maneira enganosa.
+
+A identificação de atividades proibidas poderá resultar em medidas técnicas, restrições de acesso ou outras providências permitidas pela legislação.
+
+## 8. Propriedade intelectual
+
+A marca Nexa Digital, o nome NexaTools Hub, sua identidade visual, seus elementos gráficos, textos próprios, organização e código desenvolvido pela Nexa Digital são protegidos pela legislação aplicável.
+
+A utilização da plataforma não concede ao usuário direitos de propriedade sobre esses elementos.
+
+É proibida a reprodução, distribuição, comercialização ou modificação não autorizada de elementos protegidos, ressalvadas as permissões legais e licenças aplicáveis.
+
+Bibliotecas, ferramentas e serviços de terceiros permanecem sujeitos às respectivas licenças e condições de utilização.
+
+O conteúdo inserido ou produzido pelo usuário por meio das ferramentas permanece sob responsabilidade e titularidade do usuário, respeitados os direitos de terceiros.
+
+## 9. Serviços de terceiros
+
+O NexaTools Hub utiliza ou poderá utilizar serviços externos para disponibilizar determinadas funcionalidades.
+
+Entre eles:
+
+**9.1. Netlify**
+
+Responsável pela hospedagem e disponibilização das páginas e arquivos do site.
+
+**9.2. Supabase**
+
+Utilizado para funcionalidades de autenticação e infraestrutura de dados relacionadas às contas e aos recursos da plataforma, incluindo informações de perfil, como nome de exibição.
+
+**9.3. API de conversão de moedas**
+
+A ferramenta de conversão de moedas poderá consultar serviços externos para obter taxas de câmbio.
+
+**9.4. Google AdSense**
+
+Quando a publicidade estiver ativada, o site poderá utilizar o Google AdSense e fornecedores autorizados para exibir anúncios.
+
+Os serviços externos possuem suas próprias condições de utilização e políticas de privacidade.
+
+A Nexa Digital não controla integralmente a disponibilidade ou o funcionamento de plataformas de terceiros, mas buscará adotar providências razoáveis quando identificar problemas relacionados à integração com seus serviços.
+
+## 10. Publicidade e anúncios
+
+O NexaTools Hub poderá exibir anúncios publicitários de terceiros, incluindo anúncios fornecidos pelo Google AdSense.
+
+Quando implementada, a publicidade poderá utilizar cookies e tecnologias semelhantes para disponibilizar anúncios, medir resultados, prevenir fraudes e, quando permitido, personalizar conteúdos publicitários.
+
+A exibição de anúncios deverá respeitar as políticas aplicáveis dos fornecedores e a legislação vigente.
+
+O usuário poderá gerenciar suas preferências de publicidade conforme os mecanismos disponibilizados pelos respectivos fornecedores.
+
+A publicidade não representa necessariamente recomendação, parceria comercial ou endosso da Nexa Digital aos produtos e serviços anunciados.
+
+## 11. Natureza das ferramentas e resultados
+
+As ferramentas disponibilizadas possuem finalidade prática, informativa e de produtividade.
+
+Embora a Nexa Digital busque oferecer recursos funcionais e resultados confiáveis, não garante que todos os resultados estarão livres de erros ou atenderão a todas as necessidades específicas dos usuários.
+
+**11.1. Calculadoras e simulações**
+
+Os resultados de cálculos e simulações possuem caráter informativo e educativo.
+
+Não constituem aconselhamento financeiro, contábil, tributário, jurídico ou recomendação de investimento.
+
+**11.2. Conversor de moedas**
+
+As taxas de câmbio são obtidas por meio de serviços externos e podem apresentar atrasos ou diferenças em relação às taxas praticadas por instituições financeiras.
+
+Os resultados não devem ser considerados cotação oficial para operações financeiras.
+
+**11.3. Gerador de senhas**
+
+As senhas geradas pela ferramenta são processadas localmente no navegador, conforme o funcionamento previsto do recurso.
+
+O usuário é responsável por armazená-las de maneira segura e evitar reutilização indevida.
+
+**11.4. Gerador de QR Code**
+
+O usuário é responsável por verificar os links e conteúdos inseridos antes de gerar, compartilhar ou utilizar os códigos.
+
+**11.5. Resumidor e gerador de textos**
+
+Os resultados são produzidos conforme a lógica implementada em cada ferramenta e devem ser revisados pelo usuário antes de utilização em atividades importantes.
+
+## 12. Disponibilidade e manutenção
+
+A Nexa Digital busca manter o NexaTools Hub disponível e funcional.
+
+Entretanto, poderão ocorrer interrupções decorrentes de:
+
+- Manutenção técnica;
+- Atualizações;
+- Problemas de hospedagem;
+- Indisponibilidade de serviços externos;
+- Falhas de conexão;
+- Incidentes de segurança;
+- Situações fora do controle razoável da Nexa Digital.
+
+Quando necessário, determinadas ferramentas ou funcionalidades poderão ser temporariamente suspensas.
+
+## 13. Planos gratuitos e Premium
+
+No momento desta atualização, a contratação de assinaturas Premium e a cobrança de pagamentos ainda não estão disponíveis. O NexaTools Hub poderá disponibilizar ferramentas gratuitas e funcionalidades adicionais por meio de planos Premium.
+
+As condições de qualquer plano pago deverão ser apresentadas de forma clara antes da contratação, incluindo:
+
+- Preço;
+- Benefícios;
+- Período de acesso;
+- Forma de pagamento;
+- Renovação;
+- Cancelamento;
+- Condições de utilização;
+- Direitos do consumidor.
+
+A contratação de serviços pagos somente ocorrerá por meio de mecanismos oficialmente disponibilizados pela Nexa Digital.
+
+A menção a funcionalidades futuras não constitui promessa de disponibilidade imediata.
+
+Quando houver contratação efetiva, serão aplicadas as condições apresentadas no momento da compra, respeitados os direitos previstos na legislação.
+
+## 14. Privacidade e proteção de dados
+
+O tratamento de dados pessoais relacionados ao uso do NexaTools Hub é realizado conforme a Política de Privacidade e a legislação aplicável.
+
+O usuário poderá consultar a Política de Privacidade em:
+
+https://nexatoolshub.com.br/privacidade
+
+A Nexa Digital busca tratar informações pessoais de forma transparente e adotar medidas adequadas de segurança.
+
+## 15. Suspensão e encerramento de acesso
+
+A Nexa Digital poderá restringir ou suspender o acesso a contas e funcionalidades quando identificar:
+
+- Violação destes Termos;
+- Uso fraudulento ou ilícito;
+- Tentativas de comprometer a segurança;
+- Acessos abusivos;
+- Riscos à estabilidade da plataforma;
+- Determinação legal ou judicial.
+
+Sempre que possível e adequado, o usuário poderá ser informado sobre a medida adotada.
+
+Quando houver conta de usuário, eventuais solicitações relacionadas ao acesso ou encerramento deverão ser encaminhadas pelos canais oficiais.
+
+A adoção dessas medidas observará os direitos e garantias previstos na legislação aplicável.
+
+## 16. Limitação de responsabilidade
+
+A Nexa Digital busca oferecer ferramentas digitais funcionais e seguras, mas não garante disponibilidade ininterrupta ou ausência absoluta de erros.
+
+Dentro dos limites permitidos pela legislação, a Nexa Digital não será responsável por danos decorrentes exclusivamente:
+
+- Do uso inadequado da plataforma;
+- Da utilização de resultados sem a devida verificação;
+- De falhas em serviços externos fora de seu controle razoável, quando não houver responsabilidade legal da Nexa Digital;
+- De problemas no dispositivo, navegador ou conexão do usuário;
+- Da perda de informações armazenadas localmente por ação do usuário ou do próprio dispositivo.
+
+Nada nestes Termos exclui ou limita responsabilidades que não possam ser afastadas pela legislação, especialmente aquelas previstas no Código de Defesa do Consumidor.
+
+## 17. Alterações nestes Termos
+
+Estes Termos poderão ser atualizados para refletir:
+
+- Novas ferramentas;
+- Alterações nas funcionalidades;
+- Implementação de planos Premium;
+- Integração de publicidade;
+- Mudanças nos serviços externos;
+- Alterações legais ou regulatórias.
+
+A data da última atualização será indicada no início do documento.
+
+Alterações relevantes serão comunicadas pelos meios disponíveis, quando necessário.
+
+## 18. Legislação aplicável e foro
+
+Estes Termos são regidos pelas leis da República Federativa do Brasil.
+
+Eventuais conflitos deverão ser tratados inicialmente por meio de contato com a Nexa Digital, buscando uma solução amigável sempre que possível.
+
+Fica assegurado ao consumidor o direito de recorrer ao foro competente de seu domicílio, conforme a legislação aplicável.
+
+## 19. Contato e suporte
+
+Para dúvidas, sugestões, problemas técnicos, solicitações relacionadas à conta, privacidade ou utilização da plataforma, entre em contato:
+
+**Nexa Digital**
+
+E-mail: nexadigital.hub2026@gmail.com
+
+Site: https://nexatoolshub.com.br
+
+A Nexa Digital buscará responder às solicitações em prazo razoável.
+
+---
+
+A Nexa Digital agradece por utilizar o NexaTools Hub e reafirma seu compromisso com a transparência, a segurança e a qualidade dos serviços oferecidos.`
+
+function renderInline(text: string): ReactNode[] {
+  return text.split(/(\*\*.*?\*\*|https?:\/\/[^\s]+)/g).map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={i}>{part.slice(2, -2)}</strong>
+    }
+    if (/^https?:\/\//.test(part)) {
+      return <a key={i} href={part} target="_blank" rel="noreferrer" className="break-all text-ac underline">{part}</a>
+    }
+    return part
+  })
+}
+
+function renderContent(content: string): ReactNode[] {
+  const lines = content.split('\n')
+  const nodes: ReactNode[] = []
+  let list: string[] = []
+
+  const flushList = () => {
+    if (list.length) {
+      nodes.push(<ul key={`list-${nodes.length}`} className="mb-3 list-disc space-y-1 pl-5">{list.map((item, i) => <li key={i}>{renderInline(item)}</li>)}</ul>)
+      list = []
+    }
   }
-  return (
-    <div key={i} className="mb-3 grid gap-1 break-words rounded-2xl border border-bd bg-sf p-4">
-      <b>Nexa Digital</b>
-      <span>E-mail: <a className="text-ac underline" href="mailto:nexadigital.hub2026@gmail.com">nexadigital.hub2026@gmail.com</a></span>
-      <span>Site: <a className="text-ac underline" href="https://nexatools-hub.netlify.app">https://nexatools-hub.netlify.app</a></span>
-    </div>
-  )
+
+  lines.forEach((line, i) => {
+    const value = line.trim()
+    if (!value) { flushList(); return }
+    if (value.startsWith('- ')) { list.push(value.slice(2)); return }
+    flushList()
+    if (value.startsWith('# ')) nodes.push(<h1 key={i} className="mb-2 text-3xl font-bold">{value.slice(2)}</h1>)
+    else if (value.startsWith('## ')) nodes.push(<h2 key={i} className="mb-2 mt-6 text-xl font-semibold">{value.slice(3)}</h2>)
+    else if (value.startsWith('### ')) nodes.push(<h3 key={i} className="mb-2 mt-4 text-lg font-semibold">{value.slice(4)}</h3>)
+    else if (value === '---') nodes.push(<hr key={i} className="my-6 border-bd" />)
+    else nodes.push(<p key={i} className="mb-3 break-words">{renderInline(value)}</p>)
+  })
+  flushList()
+  return nodes
 }
 
 export function TermsOfUse() {
   return (
-    <article>
-      <h1 className="mb-1 text-3xl font-bold">Termos de Uso</h1>
-      <p className="font-semibold">Nexa Digital — NexaTools Hub</p>
-      <p className="mb-6 text-sm text-mt">Última atualização: {LAST_UPDATE}</p>
-      {SECTIONS.map((s) => (
-        <section key={s.title} className="mb-6">
-          <h2 className="mb-2 text-xl font-semibold">{s.title}</h2>
-          {s.blocks.map(renderBlock)}
-        </section>
-      ))}
-      <hr className="my-6 border-bd" />
-      <p className="text-mt">A Nexa Digital busca oferecer ferramentas digitais com transparência, responsabilidade e respeito aos usuários.</p>
+    <article className="max-w-none text-tx">
+      {renderContent(CONTENT)}
     </article>
   )
-          }
+}
