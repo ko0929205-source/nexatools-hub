@@ -96,7 +96,7 @@ export default async (req: Request): Promise<Response> => {
       auto_recurring: {
         frequency: isAnnual ? 12 : 1,
         frequency_type: 'months',
-        transaction_amount: isAnnual ? 79.90 : 9.90,
+        transaction_amount: isAnnual ? 119.90 : 14.90,
         currency_id: 'BRL',
       },
       back_url: 'https://nexatoolshub.com.br/minha-conta?assinatura=retorno',

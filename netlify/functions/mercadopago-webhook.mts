@@ -208,22 +208,22 @@ export default async (req: Request): Promise<Response> => {
 
       let plan: string | null = null
 
-      if (
-        frequencyType === 'months' &&
-        frequency === 1 &&
-        Math.abs(amount - 9.90) < 0.01
-      ) {
-        plan = 'monthly'
-      }
+      
+if (
+  frequencyType === 'months' &&
+  frequency === 1 &&
+  Math.abs(amount - 14.90) < 0.01
+) {
+  plan = 'monthly'
+}
 
-      if (
-        frequencyType === 'months' &&
-        frequency === 12 &&
-        Math.abs(amount - 79.90) < 0.01
-      ) {
-        plan = 'annual'
-      }
-
+if (
+  frequencyType === 'months' &&
+  frequency === 12 &&
+  Math.abs(amount - 119.90) < 0.01
+) {
+  plan = 'annual'
+}
       if (!plan || currency !== 'BRL') {
         return json({ error: 'Condições da assinatura inválidas.' }, 422)
       }
