@@ -116,6 +116,76 @@ export function Home() {
   <div>🔜 Em breve: ferramentas exclusivas e plano Premium.</div>
 </div>
       
+          </section><section className="mt-10">
+            <h2 className="mb-2 text-2xl font-bold">
+              Perguntas frequentes
+            </h2>
+
+            <p className="mb-4 text-sm text-muted">
+              Tire suas dúvidas sobre o NexaTools Hub.
+            </p>
+
+            <div className="space-y-3">
+              <details className="rounded-xl border border-bd bg-sf p-4">
+                <summary className="cursor-pointer font-semibold">
+                  O que é o NexaTools Hub?
+                </summary>
+                <p className="mt-3 text-sm">
+                  É uma plataforma que reúne ferramentas digitais para
+                  facilitar tarefas do dia a dia.
+                </p>
+              </details>
+
+              <details className="rounded-xl border border-bd bg-sf p-4">
+                <summary className="cursor-pointer font-semibold">
+                  As ferramentas são gratuitas?
+                </summary>
+                <p className="mt-3 text-sm">
+                  Sim. O NexaTools Hub oferece ferramentas gratuitas.
+                  Algumas ferramentas e recursos serão exclusivos do Premium.
+                </p>
+              </details>
+
+              <details className="rounded-xl border border-bd bg-sf p-4">
+                <summary className="cursor-pointer font-semibold">
+                  Como funciona o Premium?
+                </summary>
+                <p className="mt-3 text-sm">
+                  O Premium será um plano de assinatura com ferramentas
+                  exclusivas e recursos avançados.
+                </p>
+              </details>
+
+              <details className="rounded-xl border border-bd bg-sf p-4">
+                <summary className="cursor-pointer font-semibold">
+                  Quais são os benefícios do Premium?
+                </summary>
+                <p className="mt-3 text-sm">
+                  Entre os benefícios previstos estão ferramentas
+                  profissionais, histórico, favoritos, simulações e
+                  exportação de arquivos.
+                </p>
+              </details>
+
+              <details className="rounded-xl border border-bd bg-sf p-4">
+                <summary className="cursor-pointer font-semibold">
+                  O Premium terá anúncios?
+                </summary>
+                <p className="mt-3 text-sm">
+                  Não. A experiência Premium será sem anúncios.
+                </p>
+              </details>
+
+              <details className="rounded-xl border border-bd bg-sf p-4">
+                <summary className="cursor-pointer font-semibold">
+                  Posso acessar pelo celular?
+                </summary>
+                <p className="mt-3 text-sm">
+                  Sim. Você pode acessar o NexaTools Hub pelo navegador
+                  do seu celular, tablet ou computador.
+                </p>
+              </details>
+            </div>
           </section>
         </>
       )}
