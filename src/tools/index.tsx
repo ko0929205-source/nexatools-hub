@@ -6,7 +6,9 @@ const T = (n: 'CaseConverter' | 'SpaceRemover' | 'LineCounter' | 'TextGenerator'
   lazy(() => import('./text').then((m) => ({ default: m[n] })))
 const U = (n: 'UnitConverter' | 'CurrencyConverter' | 'PercentCalc' | 'InterestCalc' | 'QrGenerator') =>
   lazy(() => import('./utilities').then((m) => ({ default: m[n] })))
-
+const PricingCalculator = lazy(() =>
+  import('./pricing').then((m) => ({ default: m.PricingCalculator })),
+)
 /** id da ferramenta (src/data/tools.json) -> componente. Para adicionar uma ferramenta: JSON + componente + esta linha. */
 export const registry: Record<string, ComponentType> = {
   'contador-palavras': P('WordCounter'),
@@ -24,4 +26,5 @@ export const registry: Record<string, ComponentType> = {
   'calculadora-porcentagem': U('PercentCalc'),
   'calculadora-juros': U('InterestCalc'),
   'gerador-qrcode': U('QrGenerator'),
+  'calculadora-preco-venda': PricingCalculator,
 }
