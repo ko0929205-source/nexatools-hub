@@ -223,5 +223,20 @@
    "Clique em Gerar QR Code.",
    "Clique em Baixar PNG."
   ]
+ }, {
+  "id": "calculadora-preco-venda",
+  "slug": "calculadora-de-preco-de-venda",
+  "category": "Vendas",
+  "name": "Calculadora profissional de preço de venda",
+  "description": "Calcule o preço ideal considerando custos, taxas, impostos e lucro desejado.",
+  "icon": "💰",
+  "popular": false,
+  "about": "Calcule preços mínimos e recomendados, visualize custos e taxas e simule diferentes preços de venda.",
+  "steps": [
+   "Informe os custos do produto e da venda.",
+   "Adicione taxas, comissões e impostos aplicáveis.",
+   "Defina sua meta de margem ou lucro.",
+   "Calcule o preço recomendado e simule outros valores."
+  ]
  }
 ]
