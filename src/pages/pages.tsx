@@ -1,6 +1,6 @@
 
 import { useMemo, useState, Suspense, useEffect } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, Navigate } from 'react-router-dom'
 import { AdSlot, ToolGrid } from '../components'
 import { categories, toolBySlug, tools } from '../data/tools'
 import { registry } from '../tools'
@@ -8,6 +8,7 @@ import { useSEO } from '../useSEO'
 import { ToastProvider, inp } from '../ui'
 import { PrivacyPolicy } from '../privacy'
 import { TermsOfUse } from '../terms'
+import { useAuth } from '../auth'
 
 export function Home() {
   const [q, setQ] = useState('')
@@ -15,7 +16,7 @@ export function Home() {
 
   useSEO({
     title: 'NexaTools Hub – Suas ferramentas digitais em um só lugar',
-    description: `${tools.length} ferramentas digitais gratuitas: contador de palavras, gerador de senhas, QR Code, calculadoras, conversores e mais.`,
+    description: `${tools.length} ferramentas digitais: contador de palavras, gerador de senhas, QR Code, calculadoras, conversores e mais.`,
     path: '/',
     jsonLd: {
       '@context': 'https://schema.org',
@@ -97,26 +98,27 @@ export function Home() {
           <AdSlot />
 
           {categories.map((c) => {
-  // As ferramentas populares já aparecem em "Mais populares".
-  const rest = tools.filter((t) => t.category === c && !t.popular)
+            // As ferramentas populares já aparecem em "Mais populares".
+            const rest = tools.filter((t) => t.category === c && !t.popular)
 
-  if (!rest.length) return null
+            if (!rest.length) return null
 
-  return (
-    <section key={c} className="mt-6">
-      <h2 className="mb-3 text-xl font-semibold">{c}</h2>
-      <ToolGrid list={rest} />
-    </section>
-  )
-})}
+            return (
+              <section key={c} className="mt-6">
+                <h2 className="mb-3 text-xl font-semibold">{c}</h2>
+                <ToolGrid list={rest} />
+              </section>
+            )
+          })}
 
           <section className="mt-6">
             <h2 className="mb-3 text-xl font-semibold">Novidades</h2>
             <div className="grid gap-2 rounded-2xl border border-bd bg-sf p-4">
-  <div>🔜 Em breve: ferramentas exclusivas e plano Premium.</div>
-</div>
-      
-          </section><section className="mt-10">
+              <div>🔜 Em breve: ferramentas exclusivas e plano Premium.</div>
+            </div>
+          </section>
+
+          <section className="mt-10">
             <h2 className="mb-2 text-2xl font-bold">
               Perguntas frequentes
             </h2>
@@ -197,13 +199,26 @@ export function ToolPage() {
   const { slug } = useParams()
   const t = toolBySlug(slug)
 
+  const isPremiumTool = t?.id === 'calculadora-preco-venda'
+
+  const {
+    user,
+    loading,
+    isPremium,
+    premiumLoading,
+  } = useAuth()
+
   useSEO({
     title: t
-      ? `${t.name} grátis online | NexaTools Hub`
+      ? isPremiumTool
+        ? `${t.name} | NexaTools Hub Premium`
+        : `${t.name} grátis online | NexaTools Hub`
       : 'Página não encontrada | NexaTools Hub',
+
     description: t ? t.description : 'A página procurada não existe.',
     path: '/' + (slug ?? ''),
-    noindex: !t,
+    noindex: !t || isPremiumTool,
+
     jsonLd:
       t && {
         '@context': 'https://schema.org',
@@ -213,11 +228,17 @@ export function ToolPage() {
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'Any',
         inLanguage: 'pt-BR',
-        offers: {
-          '@type': 'Offer',
-          price: '0',
-          priceCurrency: 'BRL',
-        },
+
+        ...(isPremiumTool
+          ? {}
+          : {
+              offers: {
+                '@type': 'Offer',
+                price: '0',
+                priceCurrency: 'BRL',
+              },
+            }),
+
         publisher: { '@type': 'Organization', name: 'Nexa Digital' },
       },
   })
@@ -228,7 +249,44 @@ export function ToolPage() {
 
   if (!t) return <NotFound />
 
+  // Proteção exclusiva da calculadora profissional de preço de venda.
+  if (isPremiumTool) {
+    if (loading) {
+      return (
+        <p role="status" className="py-10 text-center text-mt">
+          Verificando sua conta…
+        </p>
+      )
+    }
+
+    if (!user) {
+      return <Navigate to="/entrar" replace />
+    }
+
+    if (premiumLoading) {
+      return (
+        <p role="status" className="py-10 text-center text-mt">
+          Verificando seu acesso Premium…
+        </p>
+      )
+    }
+
+    if (isPremium === false) {
+      return <Navigate to="/planos" replace />
+    }
+
+    if (isPremium !== true) {
+      return (
+        <p role="alert" className="py-10 text-center text-red-400">
+          Não foi possível verificar seu acesso Premium. Atualize a página e tente novamente.
+        </p>
+      )
+    }
+  }
+
   const Tool = registry[t.id]
+
+  if (!Tool) return <NotFound />
 
   return (
     <ToastProvider>
@@ -245,7 +303,7 @@ export function ToolPage() {
         </Suspense>
       </div>
 
-      <AdSlot />
+      {!isPremiumTool && <AdSlot />}
 
       <h2 className="mb-2 mt-6 text-xl font-semibold">Como usar</h2>
       <ol className="list-decimal space-y-1 pl-5">
@@ -388,8 +446,8 @@ export function Plans() {
           </div>
 
           <ul className="space-y-2 text-sm">
-            <li>✓ Acesso às {tools.length} ferramentas gratuitas</li>
-            <li>✓ Sem necessidade de cadastro para usar as ferramentas</li>
+            <li>✓ Acesso às ferramentas gratuitas</li>
+            <li>✓ Sem necessidade de cadastro para usar as ferramentas gratuitas</li>
             <li>✓ Acesso direto pelo navegador</li>
             <li>✓ Recursos essenciais</li>
           </ul>
@@ -418,11 +476,11 @@ export function Plans() {
           </div>
 
           <ul className="space-y-2 text-sm text-mt">
-  <li>🔜 Experiência sem anúncios (planejado)</li>
-  <li>🔜 Ferramentas exclusivas (planejadas)</li>
-  <li>🔜 Recursos avançados (planejados)</li>
-  <li>🔜 Novos recursos Premium conforme forem lançados</li>
-</ul>
+            <li>🔜 Experiência sem anúncios (planejado)</li>
+            <li>🔜 Ferramentas exclusivas (planejadas)</li>
+            <li>🔜 Recursos avançados (planejados)</li>
+            <li>🔜 Novos recursos Premium conforme forem lançados</li>
+          </ul>
 
           <button
             type="button"
@@ -456,11 +514,11 @@ export function Plans() {
           </p>
 
           <ul className="space-y-2 text-sm text-mt">
-  <li>🔜 Experiência sem anúncios (planejado)</li>
-  <li>🔜 Ferramentas exclusivas (planejadas)</li>
-  <li>🔜 Recursos avançados (planejados)</li>
-  <li>🔜 Novos recursos Premium conforme forem lançados</li>
-</ul>
+            <li>🔜 Experiência sem anúncios (planejado)</li>
+            <li>🔜 Ferramentas exclusivas (planejadas)</li>
+            <li>🔜 Recursos avançados (planejados)</li>
+            <li>🔜 Novos recursos Premium conforme forem lançados</li>
+          </ul>
 
           <button
             type="button"
