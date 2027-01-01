@@ -1,14 +1,14 @@
 
 import { useEffect } from 'react'
-import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Route, Routes, useLocation, useNavigate, Navigate } from 'react-router-dom'
 import { Layout } from './components'
 import { toolById } from './data/tools'
 import { Home, NotFound, Plans, StaticPage, ToolPage } from './pages/pages'
 import { AuthPage } from './pages/AuthPage'
 import { AccountPage } from './pages/AccountPage'
-import { AuthProvider, RequireAuth } from './auth'
+import { PremiumDashboard } from './pages/PremiumDashboard'
+import { AuthProvider, RequireAuth, useAuth } from './auth'
 
-/** Redireciona links antigos (#id) da versão em HTML único para as URLs novas. */
 function LegacyHash() {
   const nav = useNavigate()
   const { hash } = useLocation()
@@ -24,6 +24,32 @@ function LegacyHash() {
   }, [hash, nav])
 
   return null
+}
+
+function RequirePremium({ children }: { children: React.ReactNode }) {
+  const { isPremium, premiumLoading } = useAuth()
+
+  if (premiumLoading) {
+    return (
+      <p role="status" className="py-10 text-center text-mt">
+        Verificando seu acesso Premium…
+      </p>
+    )
+  }
+
+  if (isPremium === false) {
+    return <Navigate to="/planos" replace />
+  }
+
+  if (isPremium !== true) {
+    return (
+      <p role="alert" className="py-10 text-center text-red-400">
+        Não foi possível verificar seu acesso Premium. Atualize a página e tente novamente.
+      </p>
+    )
+  }
+
+  return <>{children}</>
 }
 
 export default function App() {
@@ -42,6 +68,7 @@ export default function App() {
           <Route path="termos" element={<StaticPage id="termos" />} />
           <Route path="entrar" element={<AuthPage mode="login" />} />
           <Route path="cadastro" element={<AuthPage mode="register" />} />
+
           <Route
             path="minha-conta"
             element={
@@ -50,9 +77,22 @@ export default function App() {
               </RequireAuth>
             }
           />
+
+          <Route
+            path="painel-premium"
+            element={
+              <RequireAuth>
+                <RequirePremium>
+                  <PremiumDashboard />
+                </RequirePremium>
+              </RequireAuth>
+            }
+          />
+
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Layout>
     </AuthProvider>
   )
 }
+
