@@ -403,3 +403,136 @@ test('pricing: limita a comparação a seis cenários', () => {
     error: 'too_many_scenarios',
   })
 })
+describe('Calculadora profissional de preço de venda — testes complementares', () => {
+  it('aceita o valor monetário máximo permitido', () => {
+    const input = makePricingInput()
+    input.cost = 1_000_000
+
+    expect(validatePricingInput(input).ok).toBe(true)
+  })
+
+  it('rejeita valor monetário acima do limite', () => {
+    const input = makePricingInput()
+    input.cost = 1_000_000.01
+
+    expect(validatePricingInput(input)).toEqual({
+      ok: false,
+      error: 'value_too_large',
+    })
+  })
+
+  it('rejeita preço acima do limite em reais', () => {
+    const result = evaluateAtPrice(makePricingInput(), 100_000_000.01)
+
+    expect(result).toEqual({
+      ok: false,
+      error: 'price_too_large',
+    })
+  })
+
+  it('rejeita preço acima do limite em centavos', () => {
+    const result = breakdownAt(makePricingInput(), 10_000_000_001)
+
+    expect(result).toEqual({
+      ok: false,
+      error: 'price_too_large',
+    })
+  })
+
+  it('aceita uma calculadora com custos e taxas zerados', () => {
+    const input: PricingInput = {
+      cost: 0,
+      packaging: 0,
+      shipping: 0,
+      fixedFee: 0,
+      platformPct: 0,
+      paymentPct: 0,
+      commissionPct: 0,
+      taxPct: 0,
+      target: { mode: 'margin', value: 0 },
+    }
+
+    expect(validatePricingInput(input).ok).toBe(true)
+
+    const result = calculatePricing(input)
+
+    expect(result.ok).toBe(true)
+
+    if (result.ok) {
+      expect(result.minPrice.priceCents).toBeGreaterThanOrEqual(1)
+      expect(result.recommendedPrice.priceCents).toBeGreaterThanOrEqual(1)
+    }
+  })
+
+  it('aceita meta de margem igual a zero', () => {
+    const input = makePricingInput({ mode: 'margin', value: 0 })
+
+    expect(validatePricingInput(input).ok).toBe(true)
+
+    const minimum = findMinPrice(input)
+    const recommended = findRecommendedPrice(input)
+
+    expect(minimum.ok).toBe(true)
+    expect(recommended.ok).toBe(true)
+
+    if (minimum.ok && recommended.ok) {
+      expect(recommended.priceCents).toBe(minimum.priceCents)
+    }
+  })
+
+  it('rejeita meta de margem igual ou superior a 100%', () => {
+    const input = makePricingInput({ mode: 'margin', value: 100 })
+
+    expect(validatePricingInput(input)).toEqual({
+      ok: false,
+      error: 'target_impossible',
+    })
+  })
+
+  it('rejeita percentual negativo', () => {
+    const input = makePricingInput()
+    input.platformPct = -1
+
+    expect(validatePricingInput(input)).toEqual({
+      ok: false,
+      error: 'pct_out_of_range',
+    })
+  })
+
+  it('rejeita percentual acima de 100%', () => {
+    const input = makePricingInput()
+    input.platformPct = 100.001
+
+    expect(validatePricingInput(input)).toEqual({
+      ok: false,
+      error: 'pct_out_of_range',
+    })
+  })
+
+  it('rejeita percentual com mais de três casas decimais', () => {
+    const input = makePricingInput()
+    input.platformPct = 10.0001
+
+    expect(validatePricingInput(input)).toEqual({
+      ok: false,
+      error: 'pct_precision',
+    })
+  })
+
+  it('aceita exatamente seis cenários na comparação', () => {
+    const input = makePricingInput()
+
+    const result = compareScenarios(
+      Array.from({ length: 6 }, (_, index) => ({
+        name: `Cenário ${index + 1}`,
+        input,
+      })),
+    )
+
+    expect(result.ok).toBe(true)
+
+    if (result.ok) {
+      expect(result.rows).toHaveLength(6)
+    }
+  })
+})
