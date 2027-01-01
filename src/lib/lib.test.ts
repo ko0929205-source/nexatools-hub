@@ -6,7 +6,18 @@ import { convertUnit } from './units.ts'
 import { generatePassword, SETS } from './password.ts'
 import { parseRates, convertCurrency } from './currency.ts'
 import { fmt, parseNum, parseInteger, parseOptional, allFinite } from './format.ts'
-
+import {
+  PRICING_CALC_VERSION,
+  centsToReais,
+  validatePricingInput,
+  breakdownAt,
+  findMinPrice,
+  findRecommendedPrice,
+  calculatePricing,
+  evaluateAtPrice,
+  compareScenarios,
+  type PricingInput,
+} from './pricing.ts'
 test('contagem de texto', () => {
   const c = countText('olá mundo bonito. tudo bem?')
   assert.equal(c.words, 5); assert.equal(c.sentences, 2); assert.equal(countText('').words, 0)
@@ -155,4 +166,240 @@ test('resultados não finitos são detectados antes de exibir', () => {
   assert.equal(fmt(pctOf(1e300, 1e300)), '—')
   assert.equal(fmt(pctRepresents(5, 0)), '—')
   assert.equal(fmt(pctChange(0, 5)), '—')
+})
+const makePricingInput = (
+  target: PricingInput['target'] = { mode: 'margin', value: 20 },
+): PricingInput => ({
+  cost: 50,
+  packaging: 5,
+  shipping: 3,
+  fixedFee: 2,
+  platformPct: 10,
+  paymentPct: 0,
+  commissionPct: 0,
+  taxPct: 0,
+  target,
+})
+
+test('pricing: versão e conversão de centavos', () => {
+  assert.equal(PRICING_CALC_VERSION, 1)
+  assert.equal(centsToReais(12345), 123.45)
+  assert.equal(centsToReais(1), 0.01)
+  assert.equal(centsToReais(0), 0)
+})
+
+test('pricing: valida entradas corretas e rejeita valores inválidos', () => {
+  assert.equal(validatePricingInput(makePricingInput()), null)
+
+  assert.equal(
+    validatePricingInput({ ...makePricingInput(), cost: -1 }),
+    'negative_value',
+  )
+
+  assert.equal(
+    validatePricingInput({ ...makePricingInput(), cost: 1.001 }),
+    'too_many_decimals',
+  )
+
+  assert.equal(
+    validatePricingInput({ ...makePricingInput(), platformPct: 1.0001 }),
+    'pct_precision',
+  )
+
+  assert.equal(
+    validatePricingInput({
+      ...makePricingInput(),
+      platformPct: 40,
+      paymentPct: 30,
+      commissionPct: 20,
+      taxPct: 10,
+    }),
+    'pct_sum_too_high',
+  )
+
+  assert.equal(
+    validatePricingInput(makePricingInput({ mode: 'margin', value: 90 })),
+    'target_impossible',
+  )
+
+  assert.equal(
+    validatePricingInput(makePricingInput({ mode: 'profit', value: -5 })),
+    'negative_value',
+  )
+})
+
+test('pricing: arredonda cada taxa individualmente e fecha o detalhamento', () => {
+  const input: PricingInput = {
+    ...makePricingInput({ mode: 'margin', value: 0 }),
+    cost: 0,
+    packaging: 0,
+    shipping: 0,
+    fixedFee: 0,
+    platformPct: 10,
+    paymentPct: 10,
+    commissionPct: 10,
+    taxPct: 10,
+  }
+
+  const result = breakdownAt(input, 5)
+
+  assert.equal(result.ok, true)
+  if (!result.ok) return
+
+  const b = result.breakdown
+
+  assert.equal(b.platformFeeCents, 1)
+  assert.equal(b.paymentFeeCents, 1)
+  assert.equal(b.commissionCents, 1)
+  assert.equal(b.taxCents, 1)
+  assert.equal(b.feesCents, 4)
+  assert.equal(b.profitCents, 1)
+
+  assert.equal(
+    b.profitCents,
+    b.priceCents - b.feesCents - b.costsCents,
+  )
+})
+
+test('pricing: rejeita preço inválido no detalhamento', () => {
+  assert.deepEqual(
+    breakdownAt(makePricingInput(), -1),
+    { ok: false, error: 'invalid_number' },
+  )
+
+  assert.deepEqual(
+    breakdownAt(makePricingInput(), 1.5),
+    { ok: false, error: 'invalid_number' },
+  )
+})
+
+test('pricing: calcula detalhamento financeiro corretamente', () => {
+  const result = breakdownAt(makePricingInput(), 10000)
+
+  assert.equal(result.ok, true)
+  if (!result.ok) return
+
+  assert.equal(result.breakdown.priceCents, 10000)
+  assert.equal(result.breakdown.platformFeeCents, 1000)
+  assert.equal(result.breakdown.costsCents, 6000)
+  assert.equal(result.breakdown.profitCents, 3000)
+  assert.equal(result.breakdown.marginPct, 30)
+  assert.equal(result.breakdown.markupPct, 100)
+})
+
+test('pricing: encontra o menor preço sem prejuízo', () => {
+  const result = findMinPrice(makePricingInput())
+
+  assert.deepEqual(result, { ok: true, priceCents: 6667 })
+
+  const previous = evaluateAtPrice(makePricingInput(), 66.66)
+
+  assert.equal(previous.ok, true)
+  if (previous.ok) assert.equal(previous.loss, true)
+})
+
+test('pricing: encontra o preço recomendado por margem', () => {
+  const input = makePricingInput({ mode: 'margin', value: 20 })
+
+  const result = findRecommendedPrice(input)
+
+  assert.deepEqual(result, { ok: true, priceCents: 8572 })
+
+  const previous = evaluateAtPrice(input, 85.71)
+  const recommended = evaluateAtPrice(input, 85.72)
+
+  assert.equal(previous.ok, true)
+  if (previous.ok) assert.equal(previous.meetsTarget, false)
+
+  assert.equal(recommended.ok, true)
+  if (recommended.ok) assert.equal(recommended.meetsTarget, true)
+})
+
+test('pricing: encontra o preço recomendado por lucro desejado', () => {
+  const input = makePricingInput({ mode: 'profit', value: 25 })
+
+  const result = findRecommendedPrice(input)
+
+  assert.deepEqual(result, { ok: true, priceCents: 9444 })
+
+  const previous = evaluateAtPrice(input, 94.43)
+
+  assert.equal(previous.ok, true)
+  if (previous.ok) assert.equal(previous.meetsTarget, false)
+})
+
+test('pricing: calcula preço mínimo e recomendado com detalhamento', () => {
+  const result = calculatePricing(makePricingInput())
+
+  assert.equal(result.ok, true)
+  if (!result.ok) return
+
+  assert.equal(result.calcVersion, PRICING_CALC_VERSION)
+  assert.equal(result.minPrice.priceCents, 6667)
+  assert.equal(result.recommendedPrice.priceCents, 8572)
+
+  assert.equal(result.minPrice.breakdown.profitCents >= 0, true)
+  assert.equal(result.recommendedPrice.breakdown.marginPct! >= 20, true)
+})
+
+test('pricing: avalia preço digitado e identifica prejuízo', () => {
+  const input = makePricingInput()
+
+  const result = evaluateAtPrice(input, 50)
+
+  assert.equal(result.ok, true)
+  if (!result.ok) return
+
+  assert.equal(result.loss, true)
+  assert.equal(result.meetsTarget, false)
+  assert.equal(result.breakdown.profitCents, -1500)
+})
+
+test('pricing: rejeita preço digitado com precisão inválida', () => {
+  const result = evaluateAtPrice(makePricingInput(), 10.001)
+
+  assert.deepEqual(result, {
+    ok: false,
+    error: 'too_many_decimals',
+  })
+})
+
+test('pricing: compara cenários válidos e inválidos', () => {
+  const result = compareScenarios([
+    {
+      name: 'Cenário válido',
+      input: makePricingInput(),
+      priceReais: 70,
+    },
+    {
+      name: 'Cenário inválido',
+      input: { ...makePricingInput(), cost: -1 },
+    },
+  ])
+
+  assert.equal(result.ok, true)
+  if (!result.ok) return
+
+  assert.equal(result.rows.length, 2)
+  assert.equal(result.rows[0].name, 'Cenário válido')
+  assert.equal(result.rows[0].pricing.ok, true)
+  assert.equal(result.rows[0].atPrice?.ok, true)
+
+  assert.equal(result.rows[1].name, 'Cenário inválido')
+  assert.deepEqual(result.rows[1].pricing, {
+    ok: false,
+    error: 'negative_value',
+  })
+})
+
+test('pricing: limita a comparação a seis cenários', () => {
+  const items = Array.from({ length: 7 }, (_, index) => ({
+    name: `Cenário ${index + 1}`,
+    input: makePricingInput(),
+  }))
+
+  assert.deepEqual(compareScenarios(items), {
+    ok: false,
+    error: 'too_many_scenarios',
+  })
 })
