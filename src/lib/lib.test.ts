@@ -1,4 +1,4 @@
-import test from 'node:test'
+import test, { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { countText, countLines, titleCase, sentenceCase, cleanSpaces, joinLines, lorem, summarize } from './text.ts'
 import { evaluate, pctOf, pctRepresents, pctChange, interest } from './math.ts'
