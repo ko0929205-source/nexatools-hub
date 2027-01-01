@@ -5,7 +5,7 @@ import type { Tool } from './data/tools'
 import { useAuth } from './auth'
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth()
+  const { user, loading, isPremium, premiumLoading } = useAuth()
 
   const nav = ({ isActive }: { isActive: boolean }) =>
     isActive ? 'text-ac' : 'text-mt hover:text-ac'
@@ -25,10 +25,18 @@ export function Layout({ children }: { children: ReactNode }) {
           <NavLink to="/contato" className={nav}>Contato</NavLink>
 
           {!loading && (
-            <NavLink to={user ? '/minha-conta' : '/entrar'} className={nav}>
-              {user ? 'Minha conta' : 'Entrar'}
-            </NavLink>
-          )}
+  <>
+    <NavLink to={user ? '/minha-conta' : '/entrar'} className={nav}>
+      {user ? 'Minha conta' : 'Entrar'}
+    </NavLink>
+
+    {user && !premiumLoading && isPremium === true && (
+      <NavLink to="/painel-premium" className={nav}>
+        Painel Premium
+      </NavLink>
+    )}
+  </>
+)}
         </nav>
       </header>
 
