@@ -1,11 +1,23 @@
 
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
+type JsonObject = Record<string, any>
+
+const MONTHLY_AMOUNT = 14.90
+const ANNUAL_AMOUNT = 119.90
+
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: { 'Content-Type': 'application/json' },
   })
+}
+
+function isUuid(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+  )
 }
 
 function validSignature(
@@ -29,14 +41,15 @@ function validSignature(
     return false
   }
 
-  const manifest =
-    `id:${dataId};request-id:${requestId};ts:${parts.ts};`
+  const manifest = `id:${dataId};request-id:${requestId};ts:${parts.ts};`
 
   const expected = createHmac('sha256', secret)
     .update(manifest)
     .digest()
 
   try {
+    if (!/^[a-f0-9]{64}$/i.test(parts.v1)) return false
+
     const received = Buffer.from(parts.v1, 'hex')
 
     return (
@@ -51,22 +64,437 @@ function validSignature(
 async function mpGet(
   path: string,
   token: string,
-): Promise<any> {
+  extraHeaders: Record<string, string> = {},
+): Promise<JsonObject> {
+  const response = await fetch(`https://api.mercadopago.com${path}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...extraHeaders,
+    },
+    signal: AbortSignal.timeout(15000),
+  })
+
+  if (!response.ok) {
+    throw new Error(`Mercado Pago API retornou HTTP ${response.status}.`)
+  }
+
+  return response.json()
+}
+
+function getPlan(subscription: JsonObject): 'monthly' | 'annual' | null {
+  const recurring = subscription.auto_recurring
+  const frequency = Number(recurring?.frequency)
+  const frequencyType = recurring?.frequency_type
+  const amount = Number(recurring?.transaction_amount)
+
+  if (recurring?.currency_id !== 'BRL') return null
+  if (frequencyType !== 'months') return null
+
+  if (
+    frequency === 1 &&
+    amount === MONTHLY_AMOUNT
+  ) {
+    return 'monthly'
+  }
+
+  if (
+    frequency === 12 &&
+    amount === ANNUAL_AMOUNT
+  ) {
+    return 'annual'
+  }
+
+  return null
+}
+
+function getSubscriptionStatus(value: unknown): string | null {
+  const statuses: Record<string, string> = {
+    pending: 'pending',
+    authorized: 'authorized',
+    paused: 'paused',
+    cancelled: 'cancelled',
+  }
+
+  if (typeof value !== 'string') return null
+  return statuses[value] || null
+}
+
+function getPaymentStatus(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+
+  const allowed = [
+    'approved',
+    'refunded',
+    'charged_back',
+    'in_mediation',
+  ]
+
+  return allowed.includes(value) ? value : null
+}
+
+async function saveEvent(
+  supabaseUrl: string,
+  headers: Record<string, string>,
+  eventId: string,
+  topic: string,
+  payload: JsonObject,
+): Promise<void> {
   const response = await fetch(
-    `https://api.mercadopago.com${path}`,
+    `${supabaseUrl}/rest/v1/payment_events?on_conflict=provider_event_id`,
     {
+      method: 'POST',
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...headers,
+        Prefer: 'resolution=ignore-duplicates,return=minimal',
       },
+      body: JSON.stringify({
+        provider_event_id: eventId,
+        event_type: topic,
+        payload,
+        processed_at: new Date().toISOString(),
+      }),
       signal: AbortSignal.timeout(15000),
     },
   )
 
   if (!response.ok) {
-    throw new Error(`Mercado Pago API: ${response.status}`)
+    throw new Error(
+      `Falha ao registrar evento no Supabase: ${await response.text()}`,
+    )
+  }
+}
+
+async function updatePaymentState(
+  supabaseUrl: string,
+  headers: Record<string, string>,
+  paymentId: string,
+  paymentStatus: string,
+  refundedAmount: number,
+  disputeStatus: string | null,
+): Promise<boolean> {
+  const response = await fetch(
+    `${supabaseUrl}/rest/v1/rpc/update_mp_payment_state`,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        p_payment_id: paymentId,
+        p_payment_status: paymentStatus,
+        p_refunded_amount: refundedAmount,
+        p_dispute_status: disputeStatus,
+      }),
+      signal: AbortSignal.timeout(15000),
+    },
+  )
+
+  if (!response.ok) {
+    throw new Error(
+      `Falha ao atualizar pagamento: ${await response.text()}`,
+    )
   }
 
   return response.json()
+}
+
+async function processApprovedSubscriptionPayment(
+  supabaseUrl: string,
+  headers: Record<string, string>,
+  chargeId: string,
+  token: string,
+): Promise<JsonObject> {
+  const charge = await mpGet(
+    `/authorized_payments/${encodeURIComponent(chargeId)}`,
+    token,
+  )
+
+  if (String(charge.id) !== chargeId) {
+    throw new Error('ID da cobrança recorrente divergente.')
+  }
+
+  const paymentId = String(charge.payment?.id || '')
+
+  if (!/^[0-9]{1,30}$/.test(paymentId)) {
+    return {
+      charge_id: chargeId,
+      ignored: true,
+      reason: 'Cobrança ainda sem pagamento associado.',
+    }
+  }
+
+  // O pagamento é consultado separadamente.
+  const payment = await mpGet(
+    `/v1/payments/${encodeURIComponent(paymentId)}`,
+    token,
+  )
+
+  if (String(payment.id) !== paymentId) {
+    throw new Error('ID do pagamento divergente.')
+  }
+
+  // O estado do pagamento fica em charge.payment.status
+  // e é confirmado pela consulta individual do pagamento.
+  if (payment.status !== 'approved') {
+    return {
+      charge_id: chargeId,
+      payment_id: paymentId,
+      payment_status: payment.status || null,
+      ignored: true,
+      reason: 'Pagamento ainda não aprovado.',
+    }
+  }
+
+  const preapprovalId = String(charge.preapproval_id || '')
+
+  if (!preapprovalId || preapprovalId.length > 100) {
+    throw new Error('Identificador da assinatura inválido.')
+  }
+
+  const subscription = await mpGet(
+    `/preapproval/${encodeURIComponent(preapprovalId)}`,
+    token,
+  )
+
+  if (String(subscription.id) !== preapprovalId) {
+    throw new Error('ID da assinatura divergente.')
+  }
+
+  const userId = subscription.external_reference
+
+  if (!isUuid(userId)) {
+    throw new Error('Referência de usuário inválida.')
+  }
+
+  const plan = getPlan(subscription)
+
+  if (!plan) {
+    throw new Error('Plano, frequência, valor ou moeda inválidos.')
+  }
+
+  const expectedAmount =
+    plan === 'monthly' ? MONTHLY_AMOUNT : ANNUAL_AMOUNT
+
+  const chargeAmount = Number(charge.transaction_amount)
+  const paymentAmount = Number(payment.transaction_amount)
+
+  if (
+    charge.currency_id !== 'BRL' ||
+    payment.currency_id !== 'BRL' ||
+    chargeAmount !== expectedAmount ||
+    paymentAmount !== expectedAmount
+  ) {
+    throw new Error('Valor ou moeda do pagamento não correspondem ao plano.')
+  }
+
+  if (
+    payment.external_reference &&
+    payment.external_reference !== userId
+  ) {
+    throw new Error('Usuário do pagamento não corresponde à assinatura.')
+  }
+
+  const paidAt = new Date(payment.date_approved || '')
+
+  if (
+    !Number.isFinite(paidAt.getTime()) ||
+    paidAt.getTime() > Date.now() + 5 * 60 * 1000
+  ) {
+    throw new Error('Data de aprovação do pagamento inválida.')
+  }
+
+  const subscriptionStatus = getSubscriptionStatus(subscription.status)
+
+  if (!subscriptionStatus || subscriptionStatus === 'pending') {
+    throw new Error('Estado da assinatura não permite processar a cobrança.')
+  }
+
+  const rpcResponse = await fetch(
+    `${supabaseUrl}/rest/v1/rpc/process_mp_approved_payment`,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        p_event_id: `mp-payment:${paymentId}`,
+        p_event_type: 'subscription_authorized_payment',
+        p_payload: {
+          charge_id: chargeId,
+          payment_id: paymentId,
+          preapproval_id: preapprovalId,
+          payment_status: payment.status,
+          amount: paymentAmount,
+          currency: payment.currency_id,
+        },
+        p_user_id: userId,
+        p_plan: plan,
+        p_status: subscriptionStatus,
+        p_preapproval_id: preapprovalId,
+        p_payment_id: paymentId,
+        p_amount: paymentAmount,
+        p_paid_at: paidAt.toISOString(),
+      }),
+      signal: AbortSignal.timeout(15000),
+    },
+  )
+
+  if (!rpcResponse.ok) {
+    throw new Error(
+      `Falha ao registrar pagamento aprovado: ${await rpcResponse.text()}`,
+    )
+  }
+
+  const processed = await rpcResponse.json()
+
+  return {
+    charge_id: chargeId,
+    payment_id: paymentId,
+    preapproval_id: preapprovalId,
+    user_id: userId,
+    plan,
+    payment_status: payment.status,
+    processed,
+  }
+}
+
+async function processPaymentUpdate(
+  supabaseUrl: string,
+  headers: Record<string, string>,
+  paymentId: string,
+  token: string,
+): Promise<JsonObject> {
+  const payment = await mpGet(
+    `/v1/payments/${encodeURIComponent(paymentId)}`,
+    token,
+  )
+
+  if (String(payment.id) !== paymentId) {
+    throw new Error('ID do pagamento divergente.')
+  }
+
+  const status = getPaymentStatus(payment.status)
+
+  if (!status) {
+    return {
+      payment_id: paymentId,
+      ignored: true,
+      reason: 'Estado do pagamento não exige atualização de acesso.',
+    }
+  }
+
+  let refundedAmount = Number(payment.transaction_amount_refunded || 0)
+
+  if (status === 'refunded' && refundedAmount === 0) {
+    // Em reembolso integral, confirma o valor total pela API.
+    refundedAmount = Number(payment.transaction_amount)
+  }
+
+  if (
+    !Number.isFinite(refundedAmount) ||
+    refundedAmount < 0
+  ) {
+    throw new Error('Valor reembolsado inválido.')
+  }
+
+  const disputeStatus =
+    status === 'in_mediation' ? 'open' : null
+
+  const updated = await updatePaymentState(
+    supabaseUrl,
+    headers,
+    paymentId,
+    status,
+    refundedAmount,
+    disputeStatus,
+  )
+
+  return {
+    payment_id: paymentId,
+    payment_status: status,
+    refunded_amount: refundedAmount,
+    dispute_status: disputeStatus,
+    entitlement_updated: updated,
+  }
+}
+
+async function processChargeback(
+  supabaseUrl: string,
+  headers: Record<string, string>,
+  chargebackId: string,
+  token: string,
+  sellerId: string,
+): Promise<JsonObject> {
+  const chargeback = await mpGet(
+    `/v1/chargebacks/${encodeURIComponent(chargebackId)}`,
+    token,
+    { 'X-Caller-Id': sellerId },
+  )
+
+  if (String(chargeback.id) !== chargebackId) {
+    throw new Error('ID da contestação divergente.')
+  }
+
+  if (!Array.isArray(chargeback.payments)) {
+    throw new Error('A contestação não retornou os pagamentos associados.')
+  }
+
+  const results: JsonObject[] = []
+
+  for (const item of chargeback.payments) {
+    const paymentId = String(item?.id || '')
+
+    if (!/^[0-9]{1,30}$/.test(paymentId)) {
+      continue
+    }
+
+    const payment = await mpGet(
+      `/v1/payments/${encodeURIComponent(paymentId)}`,
+      token,
+    )
+
+    const paymentStatus = getPaymentStatus(payment.status)
+
+    if (!paymentStatus) continue
+
+    const refundedAmount = Number(
+      payment.transaction_amount_refunded || 0,
+    )
+
+    if (!Number.isFinite(refundedAmount) || refundedAmount < 0) {
+      throw new Error('Valor reembolsado inválido na contestação.')
+    }
+
+    let disputeStatus: string | null = null
+
+    if (chargeback.coverage_applied === true) {
+      disputeStatus = 'won'
+    } else if (
+      chargeback.coverage_applied === false &&
+      paymentStatus === 'charged_back'
+    ) {
+      disputeStatus = 'lost'
+    } else if (paymentStatus === 'in_mediation') {
+      disputeStatus = 'open'
+    }
+
+    const updated = await updatePaymentState(
+      supabaseUrl,
+      headers,
+      paymentId,
+      paymentStatus,
+      refundedAmount,
+      disputeStatus,
+    )
+
+    results.push({
+      payment_id: paymentId,
+      payment_status: paymentStatus,
+      dispute_status: disputeStatus,
+      entitlement_updated: updated,
+    })
+  }
+
+  return {
+    chargeback_id: chargebackId,
+    payments: results,
+  }
 }
 
 export default async (req: Request): Promise<Response> => {
@@ -75,7 +503,7 @@ export default async (req: Request): Promise<Response> => {
       return json({ error: 'Método não permitido.' }, 405)
     }
 
-    // A integração permanece bloqueada na produção nesta fase.
+    // Não habilitar cobranças reais nesta fase.
     if (process.env.CONTEXT === 'production') {
       return json({ error: 'Webhook em fase de testes.' }, 403)
     }
@@ -103,7 +531,7 @@ export default async (req: Request): Promise<Response> => {
       return json({ error: 'Requisição muito grande.' }, 413)
     }
 
-    let body: any
+    let body: JsonObject
 
     try {
       body = JSON.parse(rawBody)
@@ -112,8 +540,6 @@ export default async (req: Request): Promise<Response> => {
     }
 
     const url = new URL(req.url)
-
-    // O data.id da URL é utilizado na validação HMAC.
     const dataId = url.searchParams.get('data.id')
 
     const signature = req.headers.get('x-signature') || ''
@@ -126,9 +552,7 @@ export default async (req: Request): Promise<Response> => {
       return json({ error: 'Identificador inválido.' }, 400)
     }
 
-    if (
-      !validSignature(signature, requestId, dataId, secret)
-    ) {
+    if (!validSignature(signature, requestId, dataId, secret)) {
       return json({ error: 'Assinatura inválida.' }, 401)
     }
 
@@ -136,12 +560,13 @@ export default async (req: Request): Promise<Response> => {
       body.type || url.searchParams.get('type') || '',
     )
 
-    const eventId = String(
-      body.id || `${topic}:${dataId}:${body.action || 'update'}`,
-    )
+    const notificationId = String(body.id || '')
 
-    if (eventId.length > 200) {
-      return json({ error: 'Evento inválido.' }, 400)
+    if (
+      notificationId.length > 200 ||
+      !notificationId
+    ) {
+      return json({ error: 'ID de notificação inválido.' }, 400)
     }
 
     const dbHeaders = {
@@ -150,89 +575,40 @@ export default async (req: Request): Promise<Response> => {
       'Content-Type': 'application/json',
     }
 
-    // Verifica se o evento já foi processado.
-    const existingResponse = await fetch(
-      `${supabaseUrl}/rest/v1/payment_events?provider_event_id=eq.${encodeURIComponent(eventId)}&select=id`,
-      {
-        headers: dbHeaders,
-        signal: AbortSignal.timeout(15000),
-      },
-    )
-
-    if (!existingResponse.ok) {
-      return json({ error: 'Falha ao consultar eventos.' }, 500)
-    }
-
-    const existing = await existingResponse.json()
-
-    if (existing.length > 0) {
-      return json({ received: true, duplicate: true })
-    }
-
-    let eventDetails: Record<string, unknown> = {}
+    let eventDetails: JsonObject = {}
 
     if (topic === 'subscription_preapproval') {
-      // Consulta o estado real da assinatura.
       const subscription = await mpGet(
         `/preapproval/${encodeURIComponent(dataId)}`,
         mpToken,
       )
 
+      if (String(subscription.id) !== dataId) {
+        throw new Error('ID da assinatura divergente.')
+      }
+
       const userId = subscription.external_reference
 
-      if (
-        typeof userId !== 'string' ||
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)
-      ) {
-        return json({ error: 'Referência de usuário inválida.' }, 400)
+      if (!isUuid(userId)) {
+        throw new Error('Referência de usuário inválida.')
       }
 
-      const statusMap: Record<string, string> = {
-        pending: 'pending',
-        authorized: 'authorized',
-        paused: 'paused',
-        cancelled: 'cancelled',
-      }
+      const status = getSubscriptionStatus(subscription.status)
+      const plan = getPlan(subscription)
 
-      const status = statusMap[subscription.status]
-
-      if (!status) {
-        return json({ error: 'Status não reconhecido.' }, 422)
+      if (!status || !plan) {
+        throw new Error('Dados da assinatura inválidos.')
       }
 
       const recurring = subscription.auto_recurring
-      const frequency = recurring?.frequency
-      const frequencyType = recurring?.frequency_type
-      const amount = Number(recurring?.transaction_amount)
-      const currency = recurring?.currency_id
 
-      let plan: string | null = null
-
-      
-if (
-  frequencyType === 'months' &&
-  frequency === 1 &&
-  Math.abs(amount - 14.90) < 0.01
-) {
-  plan = 'monthly'
-}
-
-if (
-  frequencyType === 'months' &&
-  frequency === 12 &&
-  Math.abs(amount - 119.90) < 0.01
-) {
-  plan = 'annual'
-}
-      if (!plan || currency !== 'BRL') {
-        return json({ error: 'Condições da assinatura inválidas.' }, 422)
+      if (
+        recurring?.currency_id !== 'BRL'
+      ) {
+        throw new Error('Moeda da assinatura inválida.')
       }
 
       const providerId = String(subscription.id)
-
-      if (providerId !== dataId) {
-        return json({ error: 'Identificador da assinatura divergente.' }, 400)
-      }
 
       let periodEnd: string | null = null
 
@@ -247,15 +623,13 @@ if (
           !Number.isFinite(parsedDate.getTime()) ||
           parsedDate.getTime() <= Date.now()
         ) {
-          return json({
-            error: 'Próxima cobrança ainda não confirmada.',
-          }, 422)
+          throw new Error('Próxima cobrança ainda não confirmada.')
         }
 
         periodEnd = parsedDate.toISOString()
       }
 
-      const saveResponse = await fetch(
+      const response = await fetch(
         `${supabaseUrl}/rest/v1/subscriptions?on_conflict=external_reference`,
         {
           method: 'POST',
@@ -277,85 +651,81 @@ if (
         },
       )
 
-      if (!saveResponse.ok) {
-        console.error(
-          'Erro ao atualizar assinatura:',
-          await saveResponse.text(),
+      if (!response.ok) {
+        throw new Error(
+          `Falha ao atualizar assinatura: ${await response.text()}`,
         )
-
-        return json({ error: 'Falha ao atualizar assinatura.' }, 500)
       }
 
       eventDetails = {
-        resource_id: dataId,
-        subscription_status: status,
+        subscription_id: providerId,
+        user_id: userId,
         plan,
+        subscription_status: status,
       }
     } else if (topic === 'subscription_authorized_payment') {
-      // Consulta a cobrança recorrente.
-      const charge = await mpGet(
-        `/authorized_payments/${encodeURIComponent(dataId)}`,
+      eventDetails = await processApprovedSubscriptionPayment(
+        supabaseUrl,
+        dbHeaders,
+        dataId,
         mpToken,
       )
-
-      eventDetails = {
-        resource_id: dataId,
-        charge_status: charge.status || null,
-        preapproval_id: charge.preapproval_id || null,
-      }
     } else if (topic === 'payment') {
-      // Consulta o pagamento real.
-      const payment = await mpGet(
-        `/v1/payments/${encodeURIComponent(dataId)}`,
+      eventDetails = await processPaymentUpdate(
+        supabaseUrl,
+        dbHeaders,
+        dataId,
         mpToken,
       )
+    } else if (
+      topic === 'topic_chargebacks_wh' ||
+      topic === 'chargebacks'
+    ) {
+      const sellerId = String(body.user_id || '')
 
-      eventDetails = {
-        resource_id: dataId,
-        payment_status: payment.status || null,
-        payment_id: String(payment.id),
+      if (!/^[0-9]{1,30}$/.test(sellerId)) {
+        throw new Error('Identificador da conta vendedora inválido.')
       }
+
+      eventDetails = await processChargeback(
+        supabaseUrl,
+        dbHeaders,
+        dataId,
+        mpToken,
+        sellerId,
+      )
     } else {
       return json({ received: true, ignored: true })
     }
 
-    // Registra o evento. A restrição UNIQUE evita duplicações.
-    const eventResponse = await fetch(
-      `${supabaseUrl}/rest/v1/payment_events?on_conflict=provider_event_id`,
+    // O processamento financeiro acontece antes do registro da
+    // notificação. As operações de pagamento usam IDs estáveis e RPCs
+    // protegidas contra repetição no banco.
+    await saveEvent(
+      supabaseUrl,
+      dbHeaders,
+      `mp-notification:${notificationId}`,
+      topic,
       {
-        method: 'POST',
-        headers: {
-          ...dbHeaders,
-          Prefer: 'resolution=ignore-duplicates,return=minimal',
-        },
-        body: JSON.stringify({
-          provider_event_id: eventId,
-          event_type: topic,
-          payload: {
-            event_id: eventId,
-            topic,
-            action: body.action || null,
-            ...eventDetails,
-          },
-          processed_at: new Date().toISOString(),
-        }),
-        signal: AbortSignal.timeout(15000),
+        notification_id: notificationId,
+        topic,
+        action: body.action || null,
+        resource_id: dataId,
+        ...eventDetails,
       },
     )
 
-    if (!eventResponse.ok) {
-      console.error(
-        'Erro ao registrar evento:',
-        await eventResponse.text(),
-      )
-
-      return json({ error: 'Falha ao registrar evento.' }, 500)
-    }
-
-    return json({ received: true })
+    return json({
+      received: true,
+      processed: true,
+      topic,
+    })
   } catch (error) {
-    console.error('Erro no webhook:', error)
+    console.error('Erro no webhook do Mercado Pago:', error)
 
-    return json({ error: 'Erro interno no webhook.' }, 500)
+    return json({
+      error: 'Falha ao processar notificação.',
+    }, 500)
   }
 }
+
