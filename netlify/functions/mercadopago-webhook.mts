@@ -437,9 +437,9 @@ async function processChargeback(
 
   const results: JsonObject[] = []
 
-  for (const item of chargeback.payments) {
-    const paymentId = String(item?.id || '')
-
+  
+for (const item of chargeback.payments) {
+  const paymentId = String(item || '')
     if (!/^[0-9]{1,30}$/.test(paymentId)) {
       continue
     }
