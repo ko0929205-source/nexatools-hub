@@ -38,8 +38,18 @@ function validSignature(
   }
 
   if (!parts.ts || !parts.v1 || !requestId || !dataId) {
-    return false
-  }
+  return false
+}
+
+const timestamp = Number(parts.ts)
+
+if (
+  !Number.isSafeInteger(timestamp) ||
+  timestamp <= 0 ||
+  Math.abs(Math.floor(Date.now() / 1000) - timestamp) > 300
+) {
+  return false
+}
 
   const manifest = `id:${dataId};request-id:${requestId};ts:${parts.ts};`
 
