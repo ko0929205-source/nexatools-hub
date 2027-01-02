@@ -1,7 +1,7 @@
 
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
-type JsonObject = Record<string, any>
+type JsonObject = Record&lt;string, any&gt;
 
 const MONTHLY_AMOUNT = 14.90
 const ANNUAL_AMOUNT = 119.90
@@ -29,11 +29,11 @@ function validSignature(
   dataId: string,
   secret: string,
 ): boolean {
-  const parts: Record<string, string> = {}
+  const parts: Record&lt;string, string&gt; = {}
 
   for (const item of signature.split(',')) {
     const separator = item.indexOf('=')
-    if (separator < 0) continue
+    if (separator &lt; 0) continue
 
     const key = item.slice(0, separator).trim()
     const value = item.slice(separator + 1).trim()
@@ -48,8 +48,8 @@ function validSignature(
 
   if (
     !Number.isSafeInteger(timestamp) ||
-    timestamp <= 0 ||
-    Math.abs(Math.floor(Date.now() / 1000) - timestamp) > 300
+    timestamp &lt;= 0 ||
+    Math.abs(Math.floor(Date.now() / 1000) - timestamp) &gt; 300
   ) {
     return false
   }
@@ -77,8 +77,8 @@ function validSignature(
 async function mpGet(
   path: string,
   token: string,
-  extraHeaders: Record<string, string> = {},
-): Promise<JsonObject> {
+  extraHeaders: Record&lt;string, string&gt; = {},
+): Promise&lt;JsonObject&gt; {
   const response = await fetch(`https://api.mercadopago.com${path}`, {
     headers: {
       Authorization: `Bearer ${token}`,
@@ -96,10 +96,10 @@ async function mpGet(
 
 async function supabaseRpc(
   supabaseUrl: string,
-  headers: Record<string, string>,
+  headers: Record&lt;string, string&gt;,
   functionName: string,
   payload: JsonObject,
-): Promise<any> {
+): Promise&lt;any&gt; {
   const response = await fetch(
     `${supabaseUrl}/rest/v1/rpc/${functionName}`,
     {
@@ -121,16 +121,16 @@ async function supabaseRpc(
 
 async function claimEvent(
   supabaseUrl: string,
-  headers: Record<string, string>,
+  headers: Record&lt;string, string&gt;,
   eventId: string,
   topic: string,
   payload: JsonObject,
-): Promise<{
+): Promise&lt;{
   claimed: boolean
   lease_token: string | null
   event_status: string
   attempt_count: number
-}> {
+}&gt; {
   const result = await supabaseRpc(
     supabaseUrl,
     headers,
@@ -170,10 +170,10 @@ async function claimEvent(
 
 async function renewEvent(
   supabaseUrl: string,
-  headers: Record<string, string>,
+  headers: Record&lt;string, string&gt;,
   eventId: string,
   leaseToken: string,
-): Promise<boolean> {
+): Promise&lt;boolean&gt; {
   const result = await supabaseRpc(
     supabaseUrl,
     headers,
@@ -190,12 +190,12 @@ async function renewEvent(
 
 async function finishEvent(
   supabaseUrl: string,
-  headers: Record<string, string>,
+  headers: Record&lt;string, string&gt;,
   eventId: string,
   leaseToken: string,
   success: boolean,
   error?: string,
-): Promise<boolean> {
+): Promise&lt;boolean&gt; {
   const result = await supabaseRpc(
     supabaseUrl,
     headers,
@@ -232,7 +232,7 @@ function getPlan(subscription: JsonObject): 'monthly' | 'annual' | null {
 }
 
 function getSubscriptionStatus(value: unknown): string | null {
-  const statuses: Record<string, string> = {
+  const statuses: Record&lt;string, string&gt; = {
     pending: 'pending',
     authorized: 'authorized',
     paused: 'paused',
@@ -258,12 +258,12 @@ function getPaymentStatus(value: unknown): string | null {
 
 async function updatePaymentState(
   supabaseUrl: string,
-  headers: Record<string, string>,
+  headers: Record&lt;string, string&gt;,
   paymentId: string,
   paymentStatus: string,
   refundedAmount: number,
   disputeStatus: string | null,
-): Promise<boolean> {
+): Promise&lt;boolean&gt; {
   const result = await supabaseRpc(
     supabaseUrl,
     headers,
@@ -281,10 +281,10 @@ async function updatePaymentState(
 
 async function processApprovedSubscriptionPayment(
   supabaseUrl: string,
-  headers: Record<string, string>,
+  headers: Record&lt;string, string&gt;,
   chargeId: string,
   token: string,
-): Promise<JsonObject> {
+): Promise&lt;JsonObject&gt; {
   const charge = await mpGet(
     `/authorized_payments/${encodeURIComponent(chargeId)}`,
     token,
@@ -297,11 +297,9 @@ async function processApprovedSubscriptionPayment(
   const paymentId = String(charge.payment?.id || '')
 
   if (!/^[0-9]{1,30}$/.test(paymentId)) {
-    return {
-      charge_id: chargeId,
-      ignored: true,
-      reason: 'Cobrança ainda sem pagamento associado.',
-    }
+    throw new Error(
+      'Cobrança ainda sem pagamento associado. Nova tentativa necessária.',
+    )
   }
 
   const payment = await mpGet(
@@ -314,18 +312,14 @@ async function processApprovedSubscriptionPayment(
   }
 
   if (payment.status !== 'approved') {
-    return {
-      charge_id: chargeId,
-      payment_id: paymentId,
-      payment_status: payment.status || null,
-      ignored: true,
-      reason: 'Pagamento ainda não aprovado.',
-    }
+    throw new Error(
+      'Pagamento ainda não aprovado. Nova tentativa necessária.',
+    )
   }
 
   const preapprovalId = String(charge.preapproval_id || '')
 
-  if (!preapprovalId || preapprovalId.length > 100) {
+  if (!preapprovalId || preapprovalId.length &gt; 100) {
     throw new Error('Identificador da assinatura inválido.')
   }
 
@@ -376,7 +370,7 @@ async function processApprovedSubscriptionPayment(
 
   if (
     !Number.isFinite(paidAt.getTime()) ||
-    paidAt.getTime() > Date.now() + 5 * 60 * 1000
+    paidAt.getTime() &gt; Date.now() + 5 * 60 * 1000
   ) {
     throw new Error('Data de aprovação do pagamento inválida.')
   }
@@ -425,10 +419,10 @@ async function processApprovedSubscriptionPayment(
 
 async function processPaymentUpdate(
   supabaseUrl: string,
-  headers: Record<string, string>,
+  headers: Record&lt;string, string&gt;,
   paymentId: string,
   token: string,
-): Promise<JsonObject> {
+): Promise&lt;JsonObject&gt; {
   const payment = await mpGet(
     `/v1/payments/${encodeURIComponent(paymentId)}`,
     token,
@@ -454,7 +448,7 @@ async function processPaymentUpdate(
     refundedAmount = Number(payment.transaction_amount)
   }
 
-  if (!Number.isFinite(refundedAmount) || refundedAmount < 0) {
+  if (!Number.isFinite(refundedAmount) || refundedAmount &lt; 0) {
     throw new Error('Valor reembolsado inválido.')
   }
 
@@ -470,6 +464,12 @@ async function processPaymentUpdate(
     disputeStatus,
   )
 
+  if (!updated) {
+    throw new Error(
+      'Pagamento ainda não localizado no controle de acesso. Nova tentativa necessária.',
+    )
+  }
+
   return {
     payment_id: paymentId,
     payment_status: status,
@@ -482,7 +482,7 @@ async function processPaymentUpdate(
 async function processClaim(
   claimId: string,
   token: string,
-): Promise<JsonObject> {
+): Promise&lt;JsonObject&gt; {
   if (!/^[0-9]{1,30}$/.test(claimId)) {
     throw new Error('Identificador da reclamação inválido.')
   }
@@ -515,11 +515,11 @@ async function processClaim(
 
 async function processChargeback(
   supabaseUrl: string,
-  headers: Record<string, string>,
+  headers: Record&lt;string, string&gt;,
   chargebackId: string,
   token: string,
   sellerId: string,
-): Promise<JsonObject> {
+): Promise&lt;JsonObject&gt; {
   const chargeback = await mpGet(
     `/v1/chargebacks/${encodeURIComponent(chargebackId)}`,
     token,
@@ -560,7 +560,7 @@ async function processChargeback(
       payment.transaction_amount_refunded || 0,
     )
 
-    if (!Number.isFinite(refundedAmount) || refundedAmount < 0) {
+    if (!Number.isFinite(refundedAmount) || refundedAmount &lt; 0) {
       throw new Error('Valor reembolsado inválido na contestação.')
     }
 
@@ -586,6 +586,12 @@ async function processChargeback(
       disputeStatus,
     )
 
+    if (!updated) {
+      throw new Error(
+        'Pagamento da contestação ainda não localizado no controle de acesso.',
+      )
+    }
+
     results.push({
       payment_id: paymentId,
       payment_status: paymentStatus,
@@ -600,9 +606,9 @@ async function processChargeback(
   }
 }
 
-export default async (req: Request): Promise<Response> => {
+export default async (req: Request): Promise&lt;Response&gt; =&gt; {
   let supabaseUrl = ''
-  let dbHeaders: Record<string, string> = {}
+  let dbHeaders: Record&lt;string, string&gt; = {}
   let eventId = ''
   let leaseToken = ''
 
@@ -629,13 +635,13 @@ export default async (req: Request): Promise<Response> => {
       req.headers.get('content-length') || 0,
     )
 
-    if (contentLength > 10000) {
+    if (contentLength &gt; 10000) {
       return json({ error: 'Requisição muito grande.' }, 413)
     }
 
     const rawBody = await req.text()
 
-    if (rawBody.length > 10000) {
+    if (rawBody.length &gt; 10000) {
       return json({ error: 'Requisição muito grande.' }, 413)
     }
 
@@ -673,7 +679,7 @@ export default async (req: Request): Promise<Response> => {
 
     if (
       !notificationId ||
-      notificationId.length > 200 ||
+      notificationId.length &gt; 200 ||
       !/^[a-zA-Z0-9_-]+$/.test(notificationId)
     ) {
       return json({ error: 'ID de notificação inválido.' }, 400)
@@ -722,8 +728,6 @@ export default async (req: Request): Promise<Response> => {
         })
       }
 
-      // Não confirmar uma notificação que ainda está sendo processada.
-      // O Mercado Pago poderá tentar novamente.
       return json({
         received: true,
         processing: true,
@@ -734,12 +738,12 @@ export default async (req: Request): Promise<Response> => {
     leaseToken = claim.lease_token
 
     let leaseLost = false
-    let heartbeatRunning: Promise<void> | null = null
+    let heartbeatRunning: Promise&lt;void&gt; | null = null
 
-    const heartbeat = setInterval(() => {
+    const heartbeat = setInterval(() =&gt; {
       if (heartbeatRunning || leaseLost) return
 
-      heartbeatRunning = (async () => {
+      heartbeatRunning = (async () =&gt; {
         try {
           const renewed = await renewEvent(
             supabaseUrl,
@@ -751,11 +755,11 @@ export default async (req: Request): Promise<Response> => {
           if (!renewed) {
             leaseLost = true
           }
-        } catch (error) {
+        } catch {
           console.error('Falha ao renovar reserva do webhook.')
           leaseLost = true
         }
-      })().finally(() => {
+      })().finally(() =&gt; {
         heartbeatRunning = null
       })
     }, HEARTBEAT_INTERVAL_MS)
@@ -805,7 +809,7 @@ export default async (req: Request): Promise<Response> => {
           if (
             !parsedDate ||
             !Number.isFinite(parsedDate.getTime()) ||
-            parsedDate.getTime() <= Date.now()
+            parsedDate.getTime() &lt;= Date.now()
           ) {
             throw new Error('Próxima cobrança ainda não confirmada.')
           }
@@ -867,10 +871,22 @@ export default async (req: Request): Promise<Response> => {
         topic === 'topic_chargebacks_wh' ||
         topic === 'chargebacks'
       ) {
-        const sellerId = String(body.user_id || '')
+        const configuredSellerId =
+          process.env.MERCADOPAGO_USER_ID || ''
 
-        if (!/^[0-9]{1,30}$/.test(sellerId)) {
-          throw new Error('Identificador da conta vendedora inválido.')
+        const notificationSellerId = String(body.user_id || '')
+
+        if (!/^[0-9]{1,30}$/.test(configuredSellerId)) {
+          throw new Error('ID da conta vendedora não configurado.')
+        }
+
+        if (
+          !/^[0-9]{1,30}$/.test(notificationSellerId) ||
+          notificationSellerId !== configuredSellerId
+        ) {
+          throw new Error(
+            'Conta vendedora da notificação não corresponde.',
+          )
         }
 
         eventDetails = await processChargeback(
@@ -878,7 +894,7 @@ export default async (req: Request): Promise<Response> => {
           dbHeaders,
           dataId,
           mpToken,
-          sellerId,
+          configuredSellerId,
         )
       }
 
@@ -947,3 +963,4 @@ export default async (req: Request): Promise<Response> => {
     }, 500)
   }
 }
+
