@@ -38,18 +38,18 @@ function validSignature(
   }
 
   if (!parts.ts || !parts.v1 || !requestId || !dataId) {
-  return false
-}
+    return false
+  }
 
-const timestamp = Number(parts.ts)
+  const timestamp = Number(parts.ts)
 
-if (
-  !Number.isSafeInteger(timestamp) ||
-  timestamp <= 0 ||
-  Math.abs(Math.floor(Date.now() / 1000) - timestamp) > 300
-) {
-  return false
-}
+  if (
+    !Number.isSafeInteger(timestamp) ||
+    timestamp <= 0 ||
+    Math.abs(Math.floor(Date.now() / 1000) - timestamp) > 300
+  ) {
+    return false
+  }
 
   const manifest = `id:${dataId};request-id:${requestId};ts:${parts.ts};`
 
@@ -100,17 +100,11 @@ function getPlan(subscription: JsonObject): 'monthly' | 'annual' | null {
   if (recurring?.currency_id !== 'BRL') return null
   if (frequencyType !== 'months') return null
 
-  if (
-    frequency === 1 &&
-    amount === MONTHLY_AMOUNT
-  ) {
+  if (frequency === 1 && amount === MONTHLY_AMOUNT) {
     return 'monthly'
   }
 
-  if (
-    frequency === 12 &&
-    amount === ANNUAL_AMOUNT
-  ) {
+  if (frequency === 12 && amount === ANNUAL_AMOUNT) {
     return 'annual'
   }
 
@@ -231,7 +225,6 @@ async function processApprovedSubscriptionPayment(
     }
   }
 
-  // O pagamento é consultado separadamente.
   const payment = await mpGet(
     `/v1/payments/${encodeURIComponent(paymentId)}`,
     token,
@@ -241,8 +234,6 @@ async function processApprovedSubscriptionPayment(
     throw new Error('ID do pagamento divergente.')
   }
 
-  // O estado do pagamento fica em charge.payment.status
-  // e é confirmado pela consulta individual do pagamento.
   if (payment.status !== 'approved') {
     return {
       charge_id: chargeId,
@@ -392,7 +383,6 @@ async function processPaymentUpdate(
   let refundedAmount = Number(payment.transaction_amount_refunded || 0)
 
   if (status === 'refunded' && refundedAmount === 0) {
-    // Em reembolso integral, confirma o valor total pela API.
     refundedAmount = Number(payment.transaction_amount)
   }
 
@@ -424,6 +414,40 @@ async function processPaymentUpdate(
   }
 }
 
+async function processClaim(
+  claimId: string,
+  token: string,
+): Promise<JsonObject> {
+  if (!/^[0-9]{1,30}$/.test(claimId)) {
+    throw new Error('Identificador da reclamação inválido.')
+  }
+
+  const claim = await mpGet(
+    `/post-purchase/v1/claims/${encodeURIComponent(claimId)}`,
+    token,
+  )
+
+  if (String(claim.id) !== claimId) {
+    throw new Error('ID da reclamação divergente.')
+  }
+
+  if (typeof claim.status !== 'string' || !claim.status) {
+    throw new Error('Estado da reclamação inválido.')
+  }
+
+  return {
+    claim_id: claimId,
+    claim_status: claim.status,
+    claim_type: claim.type || null,
+    claim_stage: claim.stage || null,
+    resource: claim.resource || null,
+    resource_id: claim.resource_id
+      ? String(claim.resource_id)
+      : null,
+    entitlement_changed: false,
+  }
+}
+
 async function processChargeback(
   supabaseUrl: string,
   headers: Record<string, string>,
@@ -447,9 +471,9 @@ async function processChargeback(
 
   const results: JsonObject[] = []
 
-  
-for (const item of chargeback.payments) {
-  const paymentId = String(item || '')
+  for (const item of chargeback.payments) {
+    const paymentId = String(item || '')
+
     if (!/^[0-9]{1,30}$/.test(paymentId)) {
       continue
     }
@@ -612,9 +636,7 @@ export default async (req: Request): Promise<Response> => {
 
       const recurring = subscription.auto_recurring
 
-      if (
-        recurring?.currency_id !== 'BRL'
-      ) {
+      if (recurring?.currency_id !== 'BRL') {
         throw new Error('Moeda da assinatura inválida.')
       }
 
@@ -687,6 +709,8 @@ export default async (req: Request): Promise<Response> => {
         dataId,
         mpToken,
       )
+    } else if (topic === 'topic_claims_integration_wh') {
+      eventDetails = await processClaim(dataId, mpToken)
     } else if (
       topic === 'topic_chargebacks_wh' ||
       topic === 'chargebacks'
@@ -708,9 +732,6 @@ export default async (req: Request): Promise<Response> => {
       return json({ received: true, ignored: true })
     }
 
-    // O processamento financeiro acontece antes do registro da
-    // notificação. As operações de pagamento usam IDs estáveis e RPCs
-    // protegidas contra repetição no banco.
     await saveEvent(
       supabaseUrl,
       dbHeaders,
@@ -738,4 +759,3 @@ export default async (req: Request): Promise<Response> => {
     }, 500)
   }
 }
-
