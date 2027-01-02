@@ -1,4 +1,3 @@
-
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 type MpObject = Record<string, any>
@@ -26,14 +25,12 @@ function validSignature(
 
   for (const item of signature.split(',')) {
     const separator = item.indexOf('=')
-
     if (separator < 0) continue
 
     const key = item.slice(0, separator).trim()
     const value = item.slice(separator + 1).trim()
 
     if (parts[key] !== undefined) return false
-
     parts[key] = value
   }
 
@@ -868,6 +865,67 @@ export default async (req: Request): Promise<Response> => {
         coverage_applied: coverage,
         dispute_status: disputeStatus,
         updated_payments: updatedPayments,
+      }
+    }
+
+    // 5. Reclamações: consulta e registra, sem alterar direitos Premium.
+    else if (topic === 'topic_claims_integration_wh') {
+      const claim = await mpGet(
+        `/post-purchase/v1/claims/${encodeURIComponent(dataId)}`,
+        mpToken,
+      )
+
+      if (String(claim.id) !== dataId) {
+        return json({
+          error: 'ID da reclamação divergente.',
+        }, 422)
+      }
+
+      const resourceId = String(claim.resource_id ?? '')
+      const claimStatus = claim.status
+      const claimType = claim.type
+
+      if (
+        !/^[0-9]{1,30}$/.test(resourceId) ||
+        !['opened', 'closed', 'cancelled'].includes(String(claimStatus)) ||
+        typeof claimType !== 'string' ||
+        claimType.length === 0 ||
+        claimType.length > 100
+      ) {
+        return json({
+          error: 'Dados da reclamação inválidos.',
+        }, 422)
+      }
+
+      const claimDateCreated =
+        typeof claim.date_created === 'string' &&
+        Number.isFinite(new Date(claim.date_created).getTime())
+          ? new Date(claim.date_created).toISOString()
+          : null
+
+      const claimLastUpdated =
+        typeof claim.last_updated === 'string' &&
+        Number.isFinite(new Date(claim.last_updated).getTime())
+          ? new Date(claim.last_updated).toISOString()
+          : null
+
+      eventDetails = {
+        claim_id: dataId,
+        resource_id: resourceId,
+        resource: typeof claim.resource === 'string'
+          ? claim.resource
+          : null,
+        claim_status: claimStatus,
+        claim_type: claimType,
+        stage: typeof claim.stage === 'string'
+          ? claim.stage
+          : null,
+        reason_id: claim.reason_id == null
+          ? null
+          : String(claim.reason_id),
+        date_created: claimDateCreated,
+        last_updated: claimLastUpdated,
+        premium_access_changed: false,
       }
     }
 
