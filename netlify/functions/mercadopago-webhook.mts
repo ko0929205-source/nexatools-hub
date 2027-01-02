@@ -591,8 +591,8 @@ export default async (req: Request): Promise<Response> => {
     }
 
     const topic = String(
-      body.type || url.searchParams.get('type') || '',
-    )
+  url.searchParams.get('type') || body.type || '',
+)
 
     const notificationId = String(body.id || '')
 
